@@ -1,4 +1,4 @@
-// The Falconer's Moor v0.5.0 — headless render check.
+// The Falconer's Moor v1.0.0 — headless render check.
 // Menu, flight I solver-line win by keyboard, hover-escape fail,
 // flight III deep link, portrait and wide screenshots, settings,
 // live system chips, thermal extra step, gust countdown,
@@ -12,7 +12,7 @@ const game = await launchGame({ width: 1600, height: 900 });
 const { page } = game;
 try {
   await game.goto('');
-  check('hook version 0.5.0', await page.evaluate(() => window.__falcon.version) === '0.5.0');
+  check('hook version 1.0.0', await page.evaluate(() => window.__falcon.version) === '1.0.0');
   check('menu mode at boot', await page.evaluate(() => window.__falcon.mode()) === 'menu');
   const menuText = await page.evaluate(() => document.getElementById('menu').innerText);
   check('menu title', menuText.includes("Falconer's Moor"));

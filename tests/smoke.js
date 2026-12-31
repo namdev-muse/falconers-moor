@@ -1,4 +1,4 @@
-// The Falconer's Moor v0.5.0 — pure-sim smoke tests.
+// The Falconer's Moor v1.0.0 — pure-sim smoke tests.
 import {
   VERSION, LEVELS, SYSTEMS, newFlight, applyMove, hareAnswer,
   burrowDistances, solve, replay, rankFor, isThermal, thermalExtraStep,
@@ -11,7 +11,7 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.5.0', VERSION === '0.5.0', VERSION);
+check('version 1.0.0', VERSION === '1.0.0', VERSION);
 check('twelve flights shipped', LEVELS.length === 12);
 check('pars sawtooth 6/7/8/7/10/8/10/9/11/9/11/12', LEVELS.map((l) => l.par).join(',') === '6,7,8,7,10,8,10,9,11,9,11,12');
 check('budgets par+4', LEVELS.every((l) => l.budget === l.par + 4));
