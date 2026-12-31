@@ -1,11 +1,11 @@
-// The Falconer's Moor v0.5.0 — Canvas 2D moor scene.
+// The Falconer's Moor v1.0.0 — Canvas 2D moor scene.
 // Dawn over heather and bracken: a top-down moor with gorse
 // clumps, a burrow mound, an authored falcon and hare, drifting
 // mist and a field-journal HUD. Sim lives in physics.js.
 import {
   VERSION, LEVELS, SYSTEMS, DIRS, newFlight, applyMove, rankFor,
   burrowDistances, isGorse, manhattan, activeSystems,
-} from './physics.js?v=0.5.0';
+} from './physics.js?v=1.0.0';
 
 const canvas = document.getElementById('moor');
 const ctx = canvas.getContext('2d');

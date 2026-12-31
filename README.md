@@ -100,12 +100,11 @@ npm run serve         # local server on port 8998
 
 ## Version
 
-v0.5.0 — M5: the PEAK presentation pass — painted moor texture
-(heather sprigs, bracken fronds, moss, stone) cached per flight,
-authored falcon/hare/gorse detail, dawn rays and foreground
-bracken, showpiece field-journal menu, label-collision rules so
-every readout is owned by the thing it describes. Visual
-scorecard 2.6 average, no category below 2. See `docs/DEVLOG.md`.
+v1.0.0 — release. Twelve solver-certified flights, thermals /
+moor wind / lure depth systems (ablation-proven load-bearing),
+painted dawn moor, showpiece field-journal menu. Visual
+scorecard 2.6 average, no category below 2; final live
+playthrough FUN GO. See `docs/DEVLOG.md`.
 
 MIT licensed. Built by Iggy for Nam under the GitHub account
 namdev-muse; game #78 in the rolling sprint series.

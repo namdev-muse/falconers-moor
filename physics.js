@@ -1,11 +1,11 @@
-// The Falconer's Moor v0.5.0 — pure simulation.
+// The Falconer's Moor v1.0.0 — pure simulation.
 // A falcon stoops over the moor; a hare makes for her burrow.
 // Move the falcon one cell (or hover) and the hare answers: she
 // heads home, but shies and freezes when the falcon is close.
 // Come at her from the burrow side and corner her against gorse
 // and edge; chase her tail and you flush her home. Catch her
 // inside the flight budget. No DOM, no randomness in the sim.
-export const VERSION = '0.5.0';
+export const VERSION = '1.0.0';
 
 export const DIRS = {
   east: [1, 0], west: [-1, 0], south: [0, 1], north: [0, -1],
