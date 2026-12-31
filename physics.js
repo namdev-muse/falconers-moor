@@ -1,0 +1,241 @@
+// The Falconer's Moor v0.1.0 — pure simulation.
+// A falcon stoops over the moor; a hare makes for her burrow.
+// Move the falcon one cell (or hover) and the hare answers: she
+// heads home, but shies and freezes when the falcon is close.
+// Come at her from the burrow side and corner her against gorse
+// and edge; chase her tail and you flush her home. Catch her
+// inside the flight budget. No DOM, no randomness in the sim.
+export const VERSION = '0.1.0';
+
+export const DIRS = {
+  east: [1, 0], west: [-1, 0], south: [0, 1], north: [0, -1],
+};
+// Hare candidate order is part of the rules (deterministic ties):
+// stay, east, west, south, north.
+const HARE_CANDIDATES = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+
+export const LEVELS = [
+  {
+    id: 1, roman: 'I', name: 'First Flight', w: 9, h: 7,
+    falcon: [2, 1], hare: [0, 6], burrow: [7, 5],
+    gorse: [[1, 2], [3, 2], [3, 5], [4, 4], [4, 6], [5, 0]],
+    par: 6, budget: 10,
+    hint: 'She makes for her burrow in the east. Come at her from the burrow side — chase her tail and you flush her home.',
+  },
+  {
+    id: 2, roman: 'II', name: 'The Gorse Corner', w: 9, h: 7,
+    falcon: [5, 4], hare: [7, 1], burrow: [7, 6],
+    gorse: [[0, 1], [1, 6], [3, 4], [4, 6], [6, 0], [7, 2], [7, 5], [8, 1]],
+    par: 7, budget: 11,
+    hint: 'Gorse guards her east and south. Pin her in the north-east corner before she slips down to the burrow.',
+  },
+  {
+    id: 3, roman: 'III', name: 'The Long Moor', w: 10, h: 8,
+    falcon: [4, 3], hare: [0, 7], burrow: [7, 7],
+    gorse: [[1, 7], [3, 7], [4, 4], [6, 4], [8, 7], [9, 2]],
+    par: 8, budget: 12,
+    hint: 'A long moor and a straight run home along the south edge. Head her off, then walk her back into the corner.',
+  },
+];
+
+// Depth systems, sealed until M4 (wake VII / VIII / IX). Pure
+// helpers below are bound and smoke-tested now; flags stay false.
+export const SYSTEMS = {
+  thermals: { wakes: 7, sealed: true },
+  wind: { wakes: 8, sealed: true, everyTurns: 4 },
+  lure: { wakes: 9, sealed: true, swings: 2 },
+};
+
+const key = (x, y) => x + ',' + y;
+export function gorseSet(level) {
+  return new Set(level.gorse.map(([x, y]) => key(x, y)));
+}
+export function inBounds(level, x, y) {
+  return x >= 0 && y >= 0 && x < level.w && y < level.h;
+}
+export function isGorse(level, x, y) {
+  return level.gorse.some(([gx, gy]) => gx === x && gy === y);
+}
+export const manhattan = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+
+// BFS distance-to-burrow over open cells (gorse blocks the hare;
+// the falcon's cell is handled by the caller).
+export function burrowDistances(level) {
+  const dist = new Map([[key(level.burrow[0], level.burrow[1]), 0]]);
+  const queue = [level.burrow];
+  while (queue.length) {
+    const [x, y] = queue.shift();
+    const d = dist.get(key(x, y));
+    for (const [dx, dy] of Object.values(DIRS)) {
+      const nx = x + dx, ny = y + dy;
+      if (!inBounds(level, nx, ny) || isGorse(level, nx, ny)) continue;
+      if (dist.has(key(nx, ny))) continue;
+      dist.set(key(nx, ny), d + 1);
+      queue.push([nx, ny]);
+    }
+  }
+  return dist;
+}
+
+// The hare's answer to a falcon at `falcon`, from `hare`.
+// Score: 2 * burrow distance - falcon distance, +6 fear for
+// stepping within one cell of the falcon (unless it is the
+// burrow dash itself), +0.5 for staying put. Lowest score wins;
+// ties break by candidate order. Returns {to, kind} where kind
+// is 'home' (reached burrow), 'freeze' (stayed), 'shy' (moved
+// away from home) or 'bolt' (moved toward home).
+export function hareAnswer(level, falcon, hare, dist = burrowDistances(level)) {
+  let best = null, bestScore = Infinity;
+  for (const [dx, dy] of HARE_CANDIDATES) {
+    const c = [hare[0] + dx, hare[1] + dy];
+    if (!inBounds(level, c[0], c[1]) || isGorse(level, c[0], c[1])) continue;
+    if (c[0] === falcon[0] && c[1] === falcon[1]) continue;
+    const bd = dist.get(key(c[0], c[1]));
+    if (bd === undefined) continue;
+    const fd = manhattan(c, falcon);
+    const isBurrow = c[0] === level.burrow[0] && c[1] === level.burrow[1];
+    const fear = !isBurrow && fd <= 1 ? 6 : 0;
+    const score = 2 * bd - fd + fear + (dx === 0 && dy === 0 ? 0.5 : 0);
+    if (score < bestScore) { bestScore = score; best = c; }
+  }
+  const to = best || hare.slice();
+  const before = dist.get(key(hare[0], hare[1]));
+  const after = dist.get(key(to[0], to[1]));
+  let kind = 'bolt';
+  if (to[0] === level.burrow[0] && to[1] === level.burrow[1]) kind = 'home';
+  else if (to[0] === hare[0] && to[1] === hare[1]) kind = 'freeze';
+  else if (after > before) kind = 'shy';
+  return { to, kind };
+}
+
+export function newFlight(level) {
+  return {
+    levelId: level.id,
+    falcon: level.falcon.slice(),
+    hare: level.hare.slice(),
+    turns: 0,
+    status: 'flying', // flying | caught | escaped | spent
+    lastHareKind: null,
+  };
+}
+
+// One falcon action: a direction name, or 'wait' (hover).
+// Returns {ok, reason?, state, events[]} — denials are named and
+// free (no turn spent, hare does not move).
+export function applyMove(level, state, action, dist = burrowDistances(level)) {
+  if (state.status !== 'flying') return { ok: false, reason: 'The flight is over.', state, events: [] };
+  let target = state.falcon.slice();
+  if (action !== 'wait') {
+    const d = DIRS[action];
+    if (!d) return { ok: false, reason: 'No such stoop.', state, events: [] };
+    target = [state.falcon[0] + d[0], state.falcon[1] + d[1]];
+    if (!inBounds(level, target[0], target[1]))
+      return { ok: false, reason: 'The moor ends there — the falcon will not stoop past the edge.', state, events: [] };
+    if (isGorse(level, target[0], target[1]))
+      return { ok: false, reason: 'Gorse — she will not stoop into the thicket.', state, events: [] };
+    if (target[0] === level.burrow[0] && target[1] === level.burrow[1])
+      return { ok: false, reason: 'The burrow mouth — too low and dark to stoop into.', state, events: [] };
+  }
+  const next = {
+    ...state,
+    falcon: target,
+    hare: state.hare.slice(),
+    turns: state.turns + 1,
+    events: undefined,
+  };
+  const events = [];
+  if (target[0] === state.hare[0] && target[1] === state.hare[1]) {
+    next.status = 'caught';
+    next.lastHareKind = 'caught';
+    events.push({ type: 'caught' });
+    return { ok: true, state: next, events };
+  }
+  const answer = hareAnswer(level, target, state.hare, dist);
+  next.hare = answer.to;
+  next.lastHareKind = answer.kind;
+  events.push({ type: 'hare', kind: answer.kind, from: state.hare.slice(), to: answer.to.slice() });
+  if (answer.kind === 'home') {
+    next.status = 'escaped';
+    events.push({ type: 'escaped' });
+  } else if (next.turns >= level.budget) {
+    next.status = 'spent';
+    events.push({ type: 'spent' });
+  }
+  return { ok: true, state: next, events };
+}
+
+export function rankFor(level, turns) {
+  if (turns <= level.par) return 'S';
+  if (turns <= level.par + 2) return 'A';
+  return 'B';
+}
+
+// Exact BFS solver over (falcon, hare). Actions include 'wait'.
+// Returns the optimal action list, or null if uncatchable.
+export function solve(level, maxDepth = 16) {
+  const dist = burrowDistances(level);
+  const start = newFlight(level);
+  const seen = new Set([key(...start.falcon) + '|' + key(...start.hare)]);
+  const queue = [{ state: start, path: [] }];
+  while (queue.length) {
+    const { state, path } = queue.shift();
+    if (path.length >= maxDepth) continue;
+    for (const action of ['east', 'west', 'south', 'north', 'wait']) {
+      const r = applyMove(level, state, action, dist);
+      if (!r.ok) continue;
+      if (r.state.status === 'caught') return [...path, action];
+      if (r.state.status !== 'flying') continue;
+      const k = key(...r.state.falcon) + '|' + key(...r.state.hare);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      queue.push({ state: r.state, path: [...path, action] });
+    }
+  }
+  return null;
+}
+
+// --- Sealed depth-system helpers (M4 binding rules) ---
+
+// Thermals (VII): marked updraft cells. Landing on one grants an
+// immediate extra step before the hare answers, once per turn.
+export function isThermal(level, x, y) {
+  return (level.thermals || []).some(([tx, ty]) => tx === x && ty === y);
+}
+export function thermalExtraStep(level, falcon, usedThisTurn) {
+  return !usedThisTurn && isThermal(level, falcon[0], falcon[1]);
+}
+
+// Wind (VIII): every 4th turn, after the hare answers, the wind
+// pushes the falcon one cell in the level's wind direction if
+// that cell is open; a blocked push is named, never silent.
+// Resolution order: falcon move -> catch check -> hare answer ->
+// wind push -> escape/spent check. No system fires on the
+// catching turn.
+export function windTurn(turn) {
+  return turn > 0 && turn % SYSTEMS.wind.everyTurns === 0;
+}
+export function windPush(level, falcon) {
+  const dir = DIRS[level.wind || 'east'];
+  const to = [falcon[0] + dir[0], falcon[1] + dir[1]];
+  if (!inBounds(level, to[0], to[1]) || isGorse(level, to[0], to[1]) ||
+      (to[0] === level.burrow[0] && to[1] === level.burrow[1])) {
+    return { to: falcon.slice(), pushed: false };
+  }
+  return { to, pushed: true };
+}
+
+// Lure (IX): swinging the lure costs the turn (falcon hovers);
+// the hare's answer that turn is toward the falcon instead of
+// home — she minimises falcon distance, ignoring burrow and
+// fear, but will not enter the falcon's cell. Two swings a flight.
+export function lureAnswer(level, falcon, hare) {
+  let best = null, bestScore = Infinity;
+  for (const [dx, dy] of HARE_CANDIDATES) {
+    const c = [hare[0] + dx, hare[1] + dy];
+    if (!inBounds(level, c[0], c[1]) || isGorse(level, c[0], c[1])) continue;
+    if (c[0] === falcon[0] && c[1] === falcon[1]) continue;
+    const score = manhattan(c, falcon) + (dx === 0 && dy === 0 ? 0.5 : 0);
+    if (score < bestScore) { bestScore = score; best = c; }
+  }
+  return best || hare.slice();
+}

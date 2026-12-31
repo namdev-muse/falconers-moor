@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Falconer's Moor</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=0.1.0">
+</head>
+<body>
+<canvas id="moor"></canvas>
+
+<aside id="journal" aria-label="Field journal">
+  <div class="journal-head">
+    <div class="journal-kicker">Field journal · dawn flights</div>
+    <h1>The Falconer's <br>Moor</h1>
+    <div class="journal-rule"></div>
+  </div>
+  <div id="flight-card">
+    <div id="flight-title">Flight I — First Flight</div>
+    <div id="flight-hint"></div>
+    <div id="counters">
+      <div class="counter"><span id="c-turns">0</span><label>stoops</label></div>
+      <div class="counter"><span id="c-par">6</span><label>par</label></div>
+      <div class="counter"><span id="c-left">10</span><label>left</label></div>
+      <div class="counter"><span id="c-home">–</span><label>hare to burrow</label></div>
+    </div>
+    <div id="readout" role="status">The hare is out on the moor.</div>
+    <div id="chips">
+      <span class="chip sealed" id="chip-thermals">? Thermals — wakes in flight VII</span>
+      <span class="chip sealed" id="chip-wind">? Moor wind — wakes in flight VIII</span>
+      <span class="chip sealed" id="chip-lure">? The lure — wakes in flight IX</span>
+    </div>
+    <div class="journal-actions">
+      <button id="btn-wait" type="button">Hover <kbd>Space</kbd></button>
+      <button id="btn-restart" type="button">Fly again <kbd>Shift+R</kbd></button>
+      <button id="btn-menu" type="button">Journal <kbd>Esc</kbd></button>
+    </div>
+    <div class="keys-note">Arrows / WASD stoop · click a neighbouring cell · Space hover · P pause · M mute</div>
+  </div>
+</aside>
+
+<div id="menu" role="dialog" aria-label="Flight journal">
+  <div class="menu-card">
+    <div class="journal-kicker">Field journal · dawn flights</div>
+    <h2>The Falconer's Moor</h2>
+    <p class="menu-blurb">A hare is out on the moor and making for her burrow.
+      Stoop the falcon one cell at a time; she answers every stoop.
+      Come at her from the burrow side and corner her against gorse
+      and edge — chase her tail and you flush her home.</p>
+    <div id="flight-list"></div>
+    <div class="menu-systems">
+      <span class="chip sealed">? Thermals — wakes in flight VII</span>
+      <span class="chip sealed">? Moor wind — wakes in flight VIII</span>
+      <span class="chip sealed">? The lure — wakes in flight IX</span>
+    </div>
+    <div class="settings">
+      <label><input type="checkbox" id="set-shake" checked> Screen shake</label>
+      <label><input type="checkbox" id="set-flash" checked> Flashing effects</label>
+      <label>Volume <input type="range" id="set-volume" min="0" max="100" value="70"></label>
+    </div>
+    <div class="keys-note">Arrows / WASD stoop · click a neighbouring cell · Space hover · Shift+R fly again · P pause · M mute · Esc journal</div>
+  </div>
+</div>
+
+<div id="endcard" hidden>
+  <div class="end-card">
+    <div class="journal-kicker" id="end-kicker">Flight I</div>
+    <h2 id="end-title">Caught</h2>
+    <div id="end-stamp" aria-hidden="true">S</div>
+    <p id="end-text"></p>
+    <div class="journal-actions">
+      <button id="btn-next" type="button">Next flight</button>
+      <button id="btn-again" type="button">Fly again</button>
+      <button id="btn-end-menu" type="button">Journal</button>
+    </div>
+  </div>
+</div>
+
+<div id="paused" hidden><div class="paused-card">The falcon rests on the glove.<br><span>Press P to fly on.</span></div></div>
+
+<script type="module" src="game.js?v=0.1.0"></script>
+</body>
+</html>
