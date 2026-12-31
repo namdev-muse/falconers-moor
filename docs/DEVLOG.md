@@ -1,5 +1,24 @@
 # Devlog — The Falconer's Moor
 
+## v0.3.0 — M3, the full twelve flights (2026-12-31)
+
+Flights VII–XII complete the journal, sawtooth-paced after
+VI's par 8: VII Where the Air Rises (10), VIII Gusts over the
+Bracken (8, the rest), IX The Lure Unswung (11), X Shimmer and
+Gust (9), XI Gust and Glove (11), XII The Whole Moor (12, the
+largest board at 12×9). Each was searched and solver-certified
+to the M1 standard: greedy tail-chase fails all six, random
+stooping wins at most 0.1% over 2000 seeded trials, solver
+catches at par rank S.
+
+The depth systems' signs now combine as they will when unsealed
+in M4: thermal alone in VII, wind in VIII, lure in IX, then
+thermal+wind in X, wind+lure in XI and all three in XII —
+still inert, each labelled where it stands and named in its
+journal chip. Baseline visual scorecard logged in the sprint
+record; the weak categories (hero scale, world layering,
+materials) are queued for the M5 PEAK pass.
+
 ## v0.2.0 — M2, six flights and the signs (2026-12-31)
 
 Flights IV–VI join the journal, sawtooth-paced after III's par
