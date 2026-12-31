@@ -1,11 +1,11 @@
-// The Falconer's Moor v0.2.0 — Canvas 2D moor scene.
+// The Falconer's Moor v0.3.0 — Canvas 2D moor scene.
 // Dawn over heather and bracken: a top-down moor with gorse
 // clumps, a burrow mound, an authored falcon and hare, drifting
 // mist and a field-journal HUD. Sim lives in physics.js.
 import {
   VERSION, LEVELS, SYSTEMS, DIRS, newFlight, applyMove, rankFor,
   burrowDistances, isGorse, manhattan,
-} from './physics.js?v=0.2.0';
+} from './physics.js?v=0.3.0';
 
 const canvas = document.getElementById('moor');
 const ctx = canvas.getContext('2d');
@@ -89,6 +89,8 @@ const particles = [];
 const floaters = [];
 
 function readout(text) { $('readout').textContent = text; }
+// A flight carries one sign (IV-VI, level.sign) or several (X-XII, level.signs).
+function signsOf(lv) { return lv.signs || (lv.sign ? [lv.sign] : []); }
 
 function hareLine(kind) {
   const home = dist.get(flight.hare[0] + ',' + flight.hare[1]);
@@ -121,17 +123,19 @@ function syncHud() {
     wind: ['wind', 'Moor wind bending the bracken east — inert, wakes in flight VIII'],
     lure: ['lure', 'The lure rests on the glove — inert, wakes in flight IX'],
   };
+  const kinds = signsOf(level).map((s) => s.kind);
   for (const [kind, el] of Object.entries({
     thermals: $('chip-thermals'), wind: $('chip-wind'), lure: $('chip-lure'),
   })) {
-    const active = level.sign && signText[level.sign.kind] && signText[level.sign.kind][0] === kind;
-    el.textContent = active ? signText[level.sign.kind][1] : sealedText[kind];
-    el.className = 'chip ' + (active ? 'sign' : 'sealed');
+    const signKind = Object.keys(signText).find((k) => signText[k][0] === kind && kinds.includes(k));
+    el.textContent = signKind ? signText[signKind][1] : sealedText[kind];
+    el.className = 'chip ' + (signKind ? 'sign' : 'sealed');
   }
 }
 
 function startLevel(id) {
   level = LEVELS.find((l) => l.id === id) || LEVELS[0];
+  resize(); // board size changes per flight (XII is 12x9)
   flight = newFlight(level);
   dist = burrowDistances(level);
   mode = 'flying';
@@ -364,7 +368,7 @@ function drawBoard(now) {
       for (let i = 0; i < 4; i++) {
         const bx = px + hash(x, y, 90 + i) * cell;
         const by = py + cell * (0.55 + hash(x, y, 110 + i) * 0.4);
-        const windLean = level.sign && level.sign.kind === 'wind' ? cell * 0.34 : 0;
+        const windLean = signsOf(level).some((s) => s.kind === 'wind') ? cell * 0.34 : 0;
         const lean = (hash(x, y, 130 + i) - 0.5) * cell * 0.3 + windLean;
         ctx.beginPath();
         ctx.moveTo(bx, by);
@@ -421,12 +425,14 @@ function signLabel(text, cx, cy) {
 }
 
 function drawSigns(now) {
-  if (!level.sign) return;
+  const signs = signsOf(level);
+  if (!signs.length) return;
   const c = view.cell;
   ctx.save();
   roundRect(view.ox - 12, view.oy - 12, c * level.w + 24, c * level.h + 24, 18);
   ctx.clip();
-  if (level.sign.kind === 'thermal') {
+  for (const sign of signs) {
+  if (sign.kind === 'thermal') {
     for (const [tx, ty] of level.thermals || []) {
       const [cx, cy] = cellCenter(tx, ty);
       // shimmering updraft column: wavy rising lines + drifting motes
@@ -450,7 +456,7 @@ function drawSigns(now) {
       }
       signLabel('thermal · inert', cx, cy + c * 0.62);
     }
-  } else if (level.sign.kind === 'wind') {
+  } else if (sign.kind === 'wind') {
     // gust ribbons streaming east over the board
     const { ox, oy } = view;
     for (let r = 0; r < 3; r++) {
@@ -478,8 +484,8 @@ function drawSigns(now) {
       }
     }
     signLabel('moor wind · inert', ox + c * 1.35, oy + c * 0.32);
-  } else if (level.sign.kind === 'lure') {
-    const [cx, cy] = cellCenter(level.sign.cell[0], level.sign.cell[1]);
+  } else if (sign.kind === 'lure') {
+    const [cx, cy] = cellCenter(sign.cell[0], sign.cell[1]);
     // falconer's glove on a perch post, lure resting on it
     ctx.fillStyle = '#5a4632';
     ctx.fillRect(cx - c * 0.045, cy + c * 0.05, c * 0.09, c * 0.42);
@@ -511,7 +517,8 @@ function drawSigns(now) {
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(c * 0.32, 0); ctx.stroke();
       ctx.restore();
     }
-    signLabel('lure · inert', cx - c * 0.1, cy + c * 0.62);
+    signLabel('lure · inert', cx - c * 0.1, sign.cell[1] >= level.h - 1 ? cy - c * 0.62 : cy + c * 0.62);
+  }
   }
   ctx.restore();
 }
@@ -935,7 +942,8 @@ window.__falcon = {
     lastHareKind: flight.lastHareKind,
     hareHome: dist.get(flight.hare[0] + ',' + flight.hare[1]),
     systems: SYSTEMS,
-    sign: level.sign ? level.sign.kind : null,
+    sign: signsOf(level).length ? signsOf(level)[0].kind : null,
+    signs: signsOf(level).map((s) => s.kind),
   }),
   startLevel,
   move: (action) => doAction(action),

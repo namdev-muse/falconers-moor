@@ -41,17 +41,24 @@ you flush her home.
 | IV | Shimmer over the Heather | 7 | 11 | Turn her back against the west edge |
 | V | Wind in the Bracken | 10 | 14 | Meet her from the burrow side |
 | VI | The Lure on the Glove | 8 | 12 | Drop south, then walk her back |
+| VII | Where the Air Rises | 10 | 14 | Turn her against the top edge |
+| VIII | Gusts over the Bracken | 8 | 12 | Press the north-east corner, let her shy south |
+| IX | The Lure Unswung | 11 | 15 | Feint north, drop south, walk her west |
+| X | Shimmer and Gust | 9 | 13 | Dive south, cut her off at the edge |
+| XI | Gust and Glove | 11 | 15 | Cross the moor, then sweep south |
+| XII | The Whole Moor | 12 | 16 | Meet her in the east; never let her past |
 
-Flights VII–XII stand sealed in the journal. In flights IV–VI
-you can already see the three systems' signs on the moor — a
-thermal shimmering over the heather, bracken bent east by the
-moor wind, the lure resting on the glove — each labelled inert
-until its flight wakes it. Three systems wake
-as the journal deepens — **thermals** (VII, an updraft grants an
-extra step), the **moor wind** (VIII, every fourth stoop the wind
-pushes the falcon) and the **lure** (IX, swing it and the hare
-comes to the falcon instead of home). Their rules are sealed in
-the sim and smoke-tested now; they bind from M4.
+All twelve flights stand open in the journal. From flight IV
+you can see the three systems' signs on the moor — a thermal
+shimmering over the heather, bracken bent east by the moor
+wind, the lure resting on the glove — first one at a time
+(IV–IX), then combined (X–XII), each labelled inert where it
+stands. Three systems wake as the journal deepens —
+**thermals** (VII, an updraft grants an extra step), the
+**moor wind** (VIII, every fourth stoop the wind pushes the
+falcon) and the **lure** (IX, swing it and the hare comes to
+the falcon instead of home). Their rules are sealed in the sim
+and smoke-tested now; they bind from M4.
 
 Every flight is solver-certified: an exact BFS over
 (falcon, hare) proves the par, and bot harnesses prove that
@@ -81,15 +88,16 @@ npm run smoke         # pure-sim rules, solver pars, sealed helpers
 npm run bot           # solver / greedy / random / no-input metrics
 npm run tail-check    # shipped files, version strings, identity
 npm run render-check  # headless Firefox: menu, play, win, fail,
-                      # flights III–VI, portrait and wide screenshots
+                      # flights III–XII, motion sequence, portrait and wide screenshots
 npm run serve         # local server on port 8998
 ```
 
 ## Version
 
-v0.2.0 — M2: six solver-certified flights (sawtooth pars
-6/7/8/7/10/8) and the depth systems' inert signs visible on
-the moor. See `docs/DEVLOG.md`.
+v0.3.0 — M3: the full twelve solver-certified flights
+(sawtooth pars 6/7/8/7/10/8/10/8/11/9/11/12), depth-system
+signs combined on flights X–XII, baseline visual scorecard
+logged. See `docs/DEVLOG.md`.
 
 MIT licensed. Built by Iggy for Nam under the GitHub account
 namdev-muse; game #78 in the rolling sprint series.

@@ -1,11 +1,11 @@
-// The Falconer's Moor v0.2.0 — pure simulation.
+// The Falconer's Moor v0.3.0 — pure simulation.
 // A falcon stoops over the moor; a hare makes for her burrow.
 // Move the falcon one cell (or hover) and the hare answers: she
 // heads home, but shies and freezes when the falcon is close.
 // Come at her from the burrow side and corner her against gorse
 // and edge; chase her tail and you flush her home. Catch her
 // inside the flight budget. No DOM, no randomness in the sim.
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 export const DIRS = {
   east: [1, 0], west: [-1, 0], south: [0, 1], north: [0, -1],
@@ -61,6 +61,61 @@ export const LEVELS = [
     par: 8, budget: 12,
     sign: { kind: 'lure', cell: [8, 1] },
     hint: 'The lure rests on the glove in the north-east, inert until flight IX. She is in the south-west with home due east — drop south first, then walk her back.',
+  },
+  {
+    id: 7, roman: 'VII', name: 'Where the Air Rises', w: 9, h: 7,
+    falcon: [6, 6], hare: [1, 0], burrow: [6, 5],
+    gorse: [[4, 3], [7, 5], [7, 1], [1, 4], [8, 1], [3, 4]],
+    par: 10, budget: 14,
+    thermals: [[3, 2], [5, 4]],
+    signs: [{ kind: 'thermal' }],
+    hint: 'Thermals shimmer over the heather, still inert. Her burrow sits beside your perch — do not guard it, go north and turn her against the top edge.',
+  },
+  {
+    id: 8, roman: 'VIII', name: 'Gusts over the Bracken', w: 10, h: 8,
+    falcon: [7, 5], hare: [9, 1], burrow: [2, 7],
+    gorse: [[4, 7], [8, 1], [0, 5], [6, 7], [3, 3], [7, 0], [9, 6], [7, 7], [5, 6], [9, 4]],
+    par: 8, budget: 12,
+    wind: 'east',
+    signs: [{ kind: 'wind', dir: 'east' }],
+    hint: 'The bracken bends east, but the wind does not push yet. She is pinned in the north-east — press her, then let her shy south into your stoop.',
+  },
+  {
+    id: 9, roman: 'IX', name: 'The Lure Unswung', w: 10, h: 8,
+    falcon: [4, 5], hare: [0, 3], burrow: [9, 6],
+    gorse: [[7, 1], [0, 5], [3, 7], [2, 1], [1, 6], [7, 2]],
+    par: 11, budget: 15,
+    signs: [{ kind: 'lure', cell: [9, 0] }],
+    hint: 'The lure rests unswung in the north-east. She runs south-east for home — feint north, drop south, and walk her back to the west edge.',
+  },
+  {
+    id: 10, roman: 'X', name: 'Shimmer and Gust', w: 11, h: 8,
+    falcon: [7, 1], hare: [10, 7], burrow: [1, 7],
+    gorse: [[7, 0], [9, 5], [0, 0], [6, 0], [3, 7], [8, 7], [1, 3], [10, 1], [10, 6], [8, 3]],
+    par: 9, budget: 13,
+    thermals: [[5, 3], [8, 5]],
+    wind: 'east',
+    signs: [{ kind: 'thermal' }, { kind: 'wind', dir: 'east' }],
+    hint: 'Thermal shimmer and an east gust, both inert signs. She is in the south-east corner with home due west — dive south and cut her off at the edge.',
+  },
+  {
+    id: 11, roman: 'XI', name: 'Gust and Glove', w: 11, h: 9,
+    falcon: [7, 4], hare: [0, 2], burrow: [3, 8],
+    gorse: [[1, 5], [5, 0], [7, 7], [3, 7], [2, 3], [8, 5], [1, 3], [4, 0], [1, 0], [0, 7]],
+    par: 11, budget: 15,
+    wind: 'east',
+    signs: [{ kind: 'wind', dir: 'east' }, { kind: 'lure', cell: [10, 0] }],
+    hint: 'Wind in the bracken and the lure on the glove, both inert. Cross the whole moor west, then sweep south — she must not slip past you to the burrow.',
+  },
+  {
+    id: 12, roman: 'XII', name: 'The Whole Moor', w: 12, h: 9,
+    falcon: [1, 4], hare: [11, 2], burrow: [0, 4],
+    gorse: [[6, 4], [10, 7], [7, 7], [4, 6], [7, 3], [3, 4], [6, 2], [0, 6], [2, 7]],
+    par: 12, budget: 16,
+    thermals: [[5, 2], [9, 5]],
+    wind: 'east',
+    signs: [{ kind: 'thermal' }, { kind: 'wind', dir: 'east' }, { kind: 'lure', cell: [11, 8] }],
+    hint: 'Every sign on one moor — thermals, wind and lure, all inert. Her burrow is behind you in the west; meet her in the east and never let her past.',
   },
 ];
 

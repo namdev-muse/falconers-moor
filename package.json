@@ -1,6 +1,6 @@
 {
   "name": "falconers-moor",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "The Falconer's Moor — a 2D falconry pursuit puzzle. Stoop the falcon one cell at a time; the hare makes for her burrow but shies and freezes when you close. Corner her against gorse and edge.",
