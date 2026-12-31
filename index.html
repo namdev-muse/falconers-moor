@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Falconer's Moor</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=0.3.0">
+<link rel="stylesheet" href="style.css?v=0.4.0">
 </head>
 <body>
 <canvas id="moor"></canvas>
@@ -33,10 +33,11 @@
     </div>
     <div class="journal-actions">
       <button id="btn-wait" type="button">Hover <kbd>Space</kbd></button>
+      <button id="btn-lure" type="button" style="display:none">Swing lure <kbd>L</kbd></button>
       <button id="btn-restart" type="button">Fly again <kbd>Shift+R</kbd></button>
       <button id="btn-menu" type="button">Journal <kbd>Esc</kbd></button>
     </div>
-    <div class="keys-note">Arrows / WASD stoop · click a neighbouring cell · Space hover · P pause · M mute</div>
+    <div class="keys-note">Arrows / WASD stoop · click a neighbouring cell · Space hover · L swing lure (IX+) · P pause · M mute</div>
   </div>
 </aside>
 
@@ -50,16 +51,16 @@
       and edge — chase her tail and you flush her home.</p>
     <div id="flight-list"></div>
     <div class="menu-systems">
-      <span class="chip sealed">? Thermals — wakes in flight VII</span>
-      <span class="chip sealed">? Moor wind — wakes in flight VIII</span>
-      <span class="chip sealed">? The lure — wakes in flight IX</span>
+      <span class="chip active">Thermals — extra step, from flight VII</span>
+      <span class="chip active">Moor wind — gust every 4th stoop, from VIII</span>
+      <span class="chip active">The lure — L, two swings, from IX</span>
     </div>
     <div class="settings">
       <label><input type="checkbox" id="set-shake" checked> Screen shake</label>
       <label><input type="checkbox" id="set-flash" checked> Flashing effects</label>
       <label>Volume <input type="range" id="set-volume" min="0" max="100" value="70"></label>
     </div>
-    <div class="keys-note">Arrows / WASD stoop · click a neighbouring cell · Space hover · Shift+R fly again · P pause · M mute · Esc journal</div>
+    <div class="keys-note">Arrows / WASD stoop · click a neighbouring cell · Space hover · L swing lure (IX+) · Shift+R fly again · P pause · M mute · Esc journal</div>
   </div>
 </div>
 
@@ -79,6 +80,6 @@
 
 <div id="paused" hidden><div class="paused-card">The falcon rests on the glove.<br><span>Press P to fly on.</span></div></div>
 
-<script type="module" src="game.js?v=0.3.0"></script>
+<script type="module" src="game.js?v=0.4.0"></script>
 </body>
 </html>

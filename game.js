@@ -1,11 +1,11 @@
-// The Falconer's Moor v0.3.0 — Canvas 2D moor scene.
+// The Falconer's Moor v0.4.0 — Canvas 2D moor scene.
 // Dawn over heather and bracken: a top-down moor with gorse
 // clumps, a burrow mound, an authored falcon and hare, drifting
 // mist and a field-journal HUD. Sim lives in physics.js.
 import {
   VERSION, LEVELS, SYSTEMS, DIRS, newFlight, applyMove, rankFor,
-  burrowDistances, isGorse, manhattan,
-} from './physics.js?v=0.3.0';
+  burrowDistances, isGorse, manhattan, activeSystems,
+} from './physics.js?v=0.4.0';
 
 const canvas = document.getElementById('moor');
 const ctx = canvas.getContext('2d');
@@ -65,6 +65,9 @@ const sfx = {
   caught() { tone(1320, 0.28, 'sine', 0.14, -500); noise(0.3, 0.12, 1800); setTimeout(() => tone(990, 0.3, 'sine', 0.1, -300), 140); },
   escaped() { tone(330, 0.4, 'sine', 0.1, -160); },
   click() { tone(660, 0.06, 'triangle', 0.07); },
+  thermal() { noise(0.35, 0.08, 1100); tone(440, 0.32, 'sine', 0.07, 420); },
+  gust() { noise(0.45, 0.14, 600); },
+  lure() { tone(1560, 0.16, 'sine', 0.09, -700); setTimeout(() => tone(1560, 0.14, 'sine', 0.07, -700), 150); },
   dawn() { tone(1046, 0.2, 'sine', 0.045); setTimeout(() => tone(1318, 0.24, 'sine', 0.04), 160); },
 };
 
@@ -98,6 +101,7 @@ function hareLine(kind) {
     case 'bolt': return `The hare bolts for her burrow — ${home} ${home === 1 ? 'bound' : 'bounds'} from home.`;
     case 'freeze': return 'The hare freezes in the heather, ears flat. She dares not move with the falcon so close.';
     case 'shy': return 'The hare shies away from home, turned by the falcon. Corner her.';
+    case 'lured': return `The lure swings — she comes to the falcon instead of home, ${home} ${home === 1 ? 'bound' : 'bounds'} from her burrow.`;
     case 'home': return 'Down the burrow and gone.';
     default: return 'The hare is out on the moor.';
   }
@@ -111,26 +115,41 @@ function syncHud() {
   $('c-left').textContent = Math.max(0, level.budget - flight.turns);
   const home = dist.get(flight.hare[0] + ',' + flight.hare[1]);
   $('c-home').textContent = home === undefined ? '–' : home;
-  // depth-system signs (M2): the sign on this flight is named in
-  // its chip; the other two stay sealed. Signs are inert.
-  const sealedText = {
-    thermals: '? Thermals — wakes in flight VII',
-    wind: '? Moor wind — wakes in flight VIII',
-    lure: '? The lure — wakes in flight IX',
-  };
-  const signText = {
-    thermal: ['thermals', 'Thermal shimmer on the moor — inert, wakes in flight VII'],
-    wind: ['wind', 'Moor wind bending the bracken east — inert, wakes in flight VIII'],
-    lure: ['lure', 'The lure rests on the glove — inert, wakes in flight IX'],
-  };
+  // depth systems (M4): live systems name their state in their
+  // chip — gust countdown owned by the wind chip, swings left by
+  // the lure chip; signs before their wake flight stay inert.
+  const active = activeSystems(level);
   const kinds = signsOf(level).map((s) => s.kind);
+  const gustIn = SYSTEMS.wind.everyTurns - (flight.turns % SYSTEMS.wind.everyTurns);
+  const chipState = {
+    thermals: active.thermals
+      ? [flight.awaitingExtra
+          ? 'Thermal! Stoop again — the extra step is yours'
+          : 'Thermals awake — land on a shimmer for an extra step', 'active']
+      : kinds.includes('thermal')
+        ? ['Thermal shimmer on the moor — inert, wakes in flight VII', 'sign']
+        : ['? Thermals — wakes in flight VII', 'sealed'],
+    wind: active.wind
+      ? [`Moor wind ${level.wind} — gust in ${gustIn} ${gustIn === 1 ? 'stoop' : 'stoops'}`, 'active']
+      : kinds.includes('wind')
+        ? ['Moor wind bending the bracken east — inert, wakes in flight VIII', 'sign']
+        : ['? Moor wind — wakes in flight VIII', 'sealed'],
+    lure: active.lure
+      ? [`The lure — L swings it (${flight.lureLeft} ${flight.lureLeft === 1 ? 'swing' : 'swings'} left)`, 'active']
+      : kinds.includes('lure')
+        ? ['The lure rests on the glove — inert, wakes in flight IX', 'sign']
+        : ['? The lure — wakes in flight IX', 'sealed'],
+  };
   for (const [kind, el] of Object.entries({
     thermals: $('chip-thermals'), wind: $('chip-wind'), lure: $('chip-lure'),
   })) {
-    const signKind = Object.keys(signText).find((k) => signText[k][0] === kind && kinds.includes(k));
-    el.textContent = signKind ? signText[signKind][1] : sealedText[kind];
-    el.className = 'chip ' + (signKind ? 'sign' : 'sealed');
+    el.textContent = chipState[kind][0];
+    el.className = 'chip ' + chipState[kind][1];
   }
+  const lureBtn = $('btn-lure');
+  lureBtn.style.display = active.lure ? '' : 'none';
+  lureBtn.disabled = !active.lure || flight.lureLeft <= 0 || flight.awaitingExtra || mode !== 'flying';
+  lureBtn.innerHTML = `Swing lure <kbd>L</kbd> · ${flight.lureLeft} left`;
 }
 
 function startLevel(id) {
@@ -226,25 +245,48 @@ function doAction(action) {
   anim.falconFrom = before.falcon.slice();
   anim.hareFrom = before.hare.slice();
   anim.t = 0;
-  if (action !== 'wait') {
+  if (DIRS[action]) {
     anim.falconDir = DIRS[action];
     sfx.stoop();
-  } else sfx.hover();
+  } else if (action === 'lure') sfx.lure();
+  else sfx.hover();
   const hareEvent = r.events.find((e) => e.type === 'hare');
   if (hareEvent && (hareEvent.to[0] !== hareEvent.from[0] || hareEvent.to[1] !== hareEvent.from[1])) {
     anim.hareDir = [hareEvent.to[0] - hareEvent.from[0], hareEvent.to[1] - hareEvent.from[1]];
   }
+  const thermalEvent = r.events.find((e) => e.type === 'thermal');
+  const windEvent = r.events.find((e) => e.type === 'wind');
+  if (thermalEvent) { sfx.thermal(); floater(flight.falcon, 'thermal!'); burst(flight.falcon, '#ffe3ae', 14); }
+  if (windEvent) {
+    sfx.gust();
+    floater(flight.falcon, windEvent.pushed ? `gust ${windEvent.dir}` : 'gust blocked');
+    if (windEvent.pushed) burst(flight.falcon, '#f3e9d2', 10);
+  }
+  if (action === 'lure') floater(flight.falcon, 'the lure swings');
   if (flight.status === 'caught') {
-    readout('The falcon stoops — caught, cleanly, in the heather.');
+    const via = (r.events.find((e) => e.type === 'caught') || {}).via;
+    readout(via === 'wind'
+      ? 'The gust shoves the falcon clean onto the hare — caught by the moor wind.'
+      : via === 'thermal'
+        ? 'Down the thermal she stoops — caught on the extra step, before the hare could answer.'
+        : 'The falcon stoops — caught, cleanly, in the heather.');
     sfx.caught();
     if (settings.shake) shake = Math.max(shake, 0.45);
     if (settings.flash) flash = 0.5;
     burst(flight.hare, '#e8dcc0', 26);
     burst(flight.hare, '#7a5a7e', 14);
     floater(flight.hare, 'caught');
+  } else if (thermalEvent) {
+    readout('The falcon rides a thermal — stoop once more before the hare answers. The extra step costs no turn.');
   } else {
-    readout(hareLine(flight.lastHareKind));
-    if (flight.lastHareKind === 'bolt' || flight.lastHareKind === 'shy') sfx.bolt();
+    let line = hareLine(flight.lastHareKind);
+    if (windEvent) {
+      line += windEvent.pushed
+        ? ` Then the gust shoves the falcon ${windEvent.dir}.`
+        : ` The gust breaks on the gorse and edge — the falcon holds her ground.`;
+    }
+    readout(line);
+    if (flight.lastHareKind === 'bolt' || flight.lastHareKind === 'shy' || flight.lastHareKind === 'lured') sfx.bolt();
     if (flight.lastHareKind === 'freeze') sfx.freeze();
     if (flight.status === 'escaped') { sfx.escaped(); floater(flight.hare, 'gone'); }
     if (flight.status === 'spent') floater(flight.falcon, 'spent');
@@ -368,7 +410,7 @@ function drawBoard(now) {
       for (let i = 0; i < 4; i++) {
         const bx = px + hash(x, y, 90 + i) * cell;
         const by = py + cell * (0.55 + hash(x, y, 110 + i) * 0.4);
-        const windLean = signsOf(level).some((s) => s.kind === 'wind') ? cell * 0.34 : 0;
+        const windLean = signsOf(level).some((s) => s.kind === 'wind') ? (DIRS[level.wind || 'east'][0]) * cell * 0.34 : 0;
         const lean = (hash(x, y, 130 + i) - 0.5) * cell * 0.3 + windLean;
         ctx.beginPath();
         ctx.moveTo(bx, by);
@@ -405,12 +447,16 @@ function drawBoard(now) {
   drawSigns(now);
 }
 
-// M2 depth-system signs: visible, named, inert. Each label is
+// Depth-system signs: visible and named where they stand,
+// inert before their wake flight, live after. Each label is
 // attached to the thing it describes (Dry Dock readability rule).
 function signLabel(text, cx, cy) {
   const c = view.cell;
   ctx.font = `small-caps bold ${Math.max(11, c * 0.17)}px Georgia, serif`;
   const w = ctx.measureText(text).width + 14;
+  // keep the whole label on the board (edge signs clipped before)
+  cx = Math.max(view.ox + w / 2 + 2, Math.min(view.ox + view.cell * level.w - w / 2 - 2, cx));
+  cy = Math.max(view.oy + c * 0.17, Math.min(view.oy + view.cell * level.h - c * 0.17, cy));
   ctx.fillStyle = 'rgba(46,36,26,0.78)';
   roundRect(cx - w / 2, cy - c * 0.15, w, c * 0.3, c * 0.15);
   ctx.fill();
@@ -454,26 +500,35 @@ function drawSigns(now) {
         const my = cy + c * 0.42 - phase * c * 0.95;
         ctx.beginPath(); ctx.arc(mx, my, Math.max(1.4, c * 0.028), 0, Math.PI * 2); ctx.fill();
       }
-      signLabel('thermal · inert', cx, cy + c * 0.62);
+      signLabel(activeSystems(level).thermals ? 'thermal · extra step' : 'thermal · inert', cx, cy + c * 0.62);
     }
   } else if (sign.kind === 'wind') {
-    // gust ribbons streaming east over the board
+    // gust ribbons streaming in the wind's direction over the board
     const { ox, oy } = view;
+    const dir = level.wind || 'east';
+    const horiz = dir === 'east' || dir === 'west';
+    const span = horiz ? level.w : level.h;
+    const lanes = horiz ? level.h : level.w;
+    ctx.save();
+    // draw in a frame where +x is downwind, origin at board corner
+    ctx.translate(ox, oy);
+    if (dir === 'west') { ctx.translate(c * level.w, 0); ctx.scale(-1, 1); }
+    if (dir === 'south') { ctx.rotate(Math.PI / 2); ctx.scale(1, -1); }
+    if (dir === 'north') { ctx.rotate(-Math.PI / 2); ctx.translate(-c * level.h, 0); }
     for (let r = 0; r < 3; r++) {
-      const baseY = oy + c * (0.55 + r * 2.6);
+      const baseY = c * (0.55 + r * (lanes - 1.1) / 2);
       const speed = 0.06 + r * 0.02;
       for (let seg = 0; seg < 3; seg++) {
-        const startX = ox + ((now * speed + seg * c * 3.4 + r * c * 1.3) % (c * level.w + c * 2)) - c;
+        const startX = ((now * speed + seg * c * 3.4 + r * c * 1.3) % (c * span + c * 2)) - c;
         ctx.strokeStyle = 'rgba(243,233,210,0.5)';
         ctx.lineWidth = Math.max(1.5, c * 0.035);
         ctx.beginPath();
-        for (let s = 0; s <= 10; s++) {
-          const xx = startX + (s / 10) * c * 1.5;
-          const yy = baseY + Math.sin(s * 0.9 + now * 0.006 + r) * c * 0.07;
-          if (s === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+        for (let sIdx = 0; sIdx <= 10; sIdx++) {
+          const xx = startX + (sIdx / 10) * c * 1.5;
+          const yy = baseY + Math.sin(sIdx * 0.9 + now * 0.006 + r) * c * 0.07;
+          if (sIdx === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
         }
         ctx.stroke();
-        // arrowhead pointing east, the wind's direction
         const tipX = startX + c * 1.5, tipY = baseY + Math.sin(9 + now * 0.006 + r) * c * 0.07;
         ctx.fillStyle = 'rgba(243,233,210,0.65)';
         ctx.beginPath();
@@ -483,7 +538,10 @@ function drawSigns(now) {
         ctx.closePath(); ctx.fill();
       }
     }
-    signLabel('moor wind · inert', ox + c * 1.35, oy + c * 0.32);
+    ctx.restore();
+    const gustIn = SYSTEMS.wind.everyTurns - (flight.turns % SYSTEMS.wind.everyTurns);
+    signLabel(activeSystems(level).wind ? `wind ${dir} · gust in ${gustIn}` : 'moor wind · inert',
+      ox + c * 1.5, oy + c * 0.32);
   } else if (sign.kind === 'lure') {
     const [cx, cy] = cellCenter(sign.cell[0], sign.cell[1]);
     // falconer's glove on a perch post, lure resting on it
@@ -517,7 +575,7 @@ function drawSigns(now) {
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(c * 0.32, 0); ctx.stroke();
       ctx.restore();
     }
-    signLabel('lure · inert', cx - c * 0.1, sign.cell[1] >= level.h - 1 ? cy - c * 0.62 : cy + c * 0.62);
+    signLabel(activeSystems(level).lure ? `lure · L to swing (${flight.lureLeft} left)` : 'lure · inert', cx - c * 0.1, sign.cell[1] >= level.h - 1 ? cy - c * 0.62 : cy + c * 0.62);
   }
   }
   ctx.restore();
@@ -644,11 +702,13 @@ function drawHare(now) {
   ctx.fillStyle = 'rgba(255,240,210,0.9)';
   ctx.beginPath(); ctx.arc(c * 0.38, -c * 0.085, c * 0.012, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-  if (frozen) {
+  const hareTag = frozen ? 'frozen'
+    : flight.lastHareKind === 'lured' && flight.status === 'flying' ? 'lured' : null;
+  if (hareTag) {
     ctx.fillStyle = 'rgba(243,233,210,0.95)';
     ctx.font = `italic ${Math.max(11, c * 0.18)}px Georgia, serif`;
     ctx.textAlign = 'center';
-    ctx.fillText('frozen', cx, cy - c * 0.52);
+    ctx.fillText(hareTag, cx, cy - c * 0.52);
   }
 }
 
@@ -733,10 +793,10 @@ function drawFalcon(now) {
   ctx.restore();
 
   // focus ring under the falcon
-  ctx.strokeStyle = 'rgba(255,227,174,0.75)';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = flight.awaitingExtra ? 'rgba(255,196,84,0.98)' : 'rgba(255,227,174,0.75)';
+  ctx.lineWidth = flight.awaitingExtra ? 3.5 : 2;
   ctx.setLineDash([6, 5]);
-  ctx.lineDashOffset = -now * 0.02;
+  ctx.lineDashOffset = -now * (flight.awaitingExtra ? 0.06 : 0.02);
   ctx.beginPath(); ctx.arc(cx, cy, c * 0.46, 0, Math.PI * 2); ctx.stroke();
   ctx.setLineDash([]);
 }
@@ -877,6 +937,7 @@ document.addEventListener('keydown', (ev) => {
     return;
   }
   if (key === ' ') { ev.preventDefault(); doAction('wait'); return; }
+  if (key === 'l' || key === 'L') { ev.preventDefault(); doAction('lure'); return; }
   const dir = KEY_DIRS[key];
   if (dir) { ev.preventDefault(); doAction(dir); }
 });
@@ -910,6 +971,7 @@ canvas.addEventListener('pointerdown', (ev) => {
 });
 
 $('btn-wait').addEventListener('click', () => doAction('wait'));
+$('btn-lure').addEventListener('click', () => doAction('lure'));
 $('btn-restart').addEventListener('click', () => {
   if (mode === 'flying' || mode === 'ended') startLevel(level.id);
 });
@@ -942,6 +1004,12 @@ window.__falcon = {
     lastHareKind: flight.lastHareKind,
     hareHome: dist.get(flight.hare[0] + ',' + flight.hare[1]),
     systems: SYSTEMS,
+    activeSystems: activeSystems(level),
+    awaitingExtra: flight.awaitingExtra,
+    lureLeft: flight.lureLeft,
+    wind: level.wind || null,
+    gustIn: activeSystems(level).wind
+      ? SYSTEMS.wind.everyTurns - (flight.turns % SYSTEMS.wind.everyTurns) : null,
     sign: signsOf(level).length ? signsOf(level)[0].kind : null,
     signs: signsOf(level).map((s) => s.kind),
   }),

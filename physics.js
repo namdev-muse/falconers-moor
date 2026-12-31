@@ -1,11 +1,11 @@
-// The Falconer's Moor v0.3.0 — pure simulation.
+// The Falconer's Moor v0.4.0 — pure simulation.
 // A falcon stoops over the moor; a hare makes for her burrow.
 // Move the falcon one cell (or hover) and the hare answers: she
 // heads home, but shies and freezes when the falcon is close.
 // Come at her from the burrow side and corner her against gorse
 // and edge; chase her tail and you flush her home. Catch her
 // inside the flight budget. No DOM, no randomness in the sim.
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 export const DIRS = {
   east: [1, 0], west: [-1, 0], south: [0, 1], north: [0, -1],
@@ -64,68 +64,82 @@ export const LEVELS = [
   },
   {
     id: 7, roman: 'VII', name: 'Where the Air Rises', w: 9, h: 7,
-    falcon: [6, 6], hare: [1, 0], burrow: [6, 5],
-    gorse: [[4, 3], [7, 5], [7, 1], [1, 4], [8, 1], [3, 4]],
+    falcon: [5, 6], hare: [0, 2], burrow: [6, 0],
+    gorse: [[8, 2], [1, 5], [6, 2], [3, 5], [6, 6], [4, 3]],
     par: 10, budget: 14,
-    thermals: [[3, 2], [5, 4]],
+    thermals: [[4, 6], [2, 1]],
     signs: [{ kind: 'thermal' }],
-    hint: 'Thermals shimmer over the heather, still inert. Her burrow sits beside your perch — do not guard it, go north and turn her against the top edge.',
+    hint: 'The thermals wake: land on a shimmer and stoop again at once, before she answers — one extra step, no turn spent. She makes north-east for home; ride the rising air and turn her against the west edge.',
   },
   {
     id: 8, roman: 'VIII', name: 'Gusts over the Bracken', w: 10, h: 8,
-    falcon: [7, 5], hare: [9, 1], burrow: [2, 7],
-    gorse: [[4, 7], [8, 1], [0, 5], [6, 7], [3, 3], [7, 0], [9, 6], [7, 7], [5, 6], [9, 4]],
-    par: 8, budget: 12,
+    falcon: [6, 6], hare: [0, 4], burrow: [7, 0],
+    gorse: [[8, 5], [0, 7], [6, 0], [2, 3], [2, 0], [2, 6], [9, 2], [8, 1], [7, 3]],
+    par: 9, budget: 13,
     wind: 'east',
     signs: [{ kind: 'wind', dir: 'east' }],
-    hint: 'The bracken bends east, but the wind does not push yet. She is pinned in the north-east — press her, then let her shy south into your stoop.',
+    hint: 'The moor wind wakes: every fourth stoop, after she answers, a gust shoves the falcon east — the journal chip counts it down. She runs north-east for home; plan where the gust will leave you.',
   },
   {
-    id: 9, roman: 'IX', name: 'The Lure Unswung', w: 10, h: 8,
-    falcon: [4, 5], hare: [0, 3], burrow: [9, 6],
+    id: 9, roman: 'IX', name: 'Swing the Lure', w: 10, h: 8,
+    falcon: [2, 0], hare: [4, 7], burrow: [9, 3],
     gorse: [[7, 1], [0, 5], [3, 7], [2, 1], [1, 6], [7, 2]],
     par: 11, budget: 15,
-    signs: [{ kind: 'lure', cell: [9, 0] }],
-    hint: 'The lure rests unswung in the north-east. She runs south-east for home — feint north, drop south, and walk her back to the west edge.',
+    signs: [{ kind: 'lure', cell: [9, 7] }],
+    hint: 'The lure wakes: press L to swing it — two swings a flight — and she comes to the falcon instead of home, at the cost of the stoop. She runs east for her burrow; pull her off that line, then corner her.',
   },
   {
     id: 10, roman: 'X', name: 'Shimmer and Gust', w: 11, h: 8,
-    falcon: [7, 1], hare: [10, 7], burrow: [1, 7],
-    gorse: [[7, 0], [9, 5], [0, 0], [6, 0], [3, 7], [8, 7], [1, 3], [10, 1], [10, 6], [8, 3]],
+    falcon: [10, 2], hare: [7, 0], burrow: [2, 7],
+    gorse: [[1, 2], [6, 7], [8, 2], [7, 5], [2, 3], [2, 2], [0, 0], [1, 0], [0, 5]],
     par: 9, budget: 13,
-    thermals: [[5, 3], [8, 5]],
+    thermals: [[9, 1], [6, 3]],
     wind: 'east',
     signs: [{ kind: 'thermal' }, { kind: 'wind', dir: 'east' }],
-    hint: 'Thermal shimmer and an east gust, both inert signs. She is in the south-east corner with home due west — dive south and cut her off at the edge.',
+    hint: 'Thermals and the east gust together: an extra step can cut her line home, but every fourth stoop the gust blows you east. Her burrow is south-west — get to that side of her and stay there.',
   },
   {
     id: 11, roman: 'XI', name: 'Gust and Glove', w: 11, h: 9,
-    falcon: [7, 4], hare: [0, 2], burrow: [3, 8],
-    gorse: [[1, 5], [5, 0], [7, 7], [3, 7], [2, 3], [8, 5], [1, 3], [4, 0], [1, 0], [0, 7]],
+    falcon: [2, 0], hare: [0, 8], burrow: [10, 3],
+    gorse: [[0, 6], [9, 2], [6, 2], [8, 5], [1, 2], [1, 5], [8, 6], [1, 3], [9, 8], [1, 1]],
     par: 11, budget: 15,
     wind: 'east',
-    signs: [{ kind: 'wind', dir: 'east' }, { kind: 'lure', cell: [10, 0] }],
-    hint: 'Wind in the bracken and the lure on the glove, both inert. Cross the whole moor west, then sweep south — she must not slip past you to the burrow.',
+    signs: [{ kind: 'wind', dir: 'east' }, { kind: 'lure', cell: [10, 8] }],
+    hint: 'Gust and lure together: swing the lure (L) to pull her off the burrow line, but count the gust — it shoves you east every fourth stoop, lure turns included. She is in the south-west with home far east.',
   },
   {
     id: 12, roman: 'XII', name: 'The Whole Moor', w: 12, h: 9,
-    falcon: [1, 4], hare: [11, 2], burrow: [0, 4],
-    gorse: [[6, 4], [10, 7], [7, 7], [4, 6], [7, 3], [3, 4], [6, 2], [0, 6], [2, 7]],
+    falcon: [3, 1], hare: [3, 8], burrow: [11, 6],
+    gorse: [[3, 7], [1, 6], [6, 3], [10, 7], [1, 0], [5, 0], [3, 6], [9, 3], [9, 0], [7, 8]],
     par: 12, budget: 16,
-    thermals: [[5, 2], [9, 5]],
-    wind: 'east',
-    signs: [{ kind: 'thermal' }, { kind: 'wind', dir: 'east' }, { kind: 'lure', cell: [11, 8] }],
-    hint: 'Every sign on one moor — thermals, wind and lure, all inert. Her burrow is behind you in the west; meet her in the east and never let her past.',
+    thermals: [[9, 1], [8, 3]],
+    wind: 'west',
+    signs: [{ kind: 'thermal' }, { kind: 'wind', dir: 'west' }, { kind: 'lure', cell: [2, 0] }],
+    hint: 'The whole moor awake — thermals for the extra step, a west gust every fourth stoop, two lure swings (L) to pull her off home. Her burrow is far east; meet her on that side and never let her past.',
   },
 ];
 
-// Depth systems, sealed until M4 (wake VII / VIII / IX). Pure
-// helpers below are bound and smoke-tested now; flags stay false.
+// Depth systems, unsealed at M4 (wake VII / VIII / IX). A system
+// is live only on flights at or past its wake flight that carry
+// its sign; the IV-VI signs stay inert teaching signs.
 export const SYSTEMS = {
-  thermals: { wakes: 7, sealed: true },
-  wind: { wakes: 8, sealed: true, everyTurns: 4 },
-  lure: { wakes: 9, sealed: true, swings: 2 },
+  thermals: { wakes: 7, sealed: false },
+  wind: { wakes: 8, sealed: false, everyTurns: 4 },
+  lure: { wakes: 9, sealed: false, swings: 2 },
 };
+
+// Which systems bind on this flight. opts.disable (array of
+// 'thermals'|'wind'|'lure') exists for ablation evidence: solve
+// with a system off and compare pars.
+export function activeSystems(level, opts = {}) {
+  const kinds = (level.signs || (level.sign ? [level.sign] : [])).map((s) => s.kind);
+  const off = new Set(opts.disable || []);
+  return {
+    thermals: level.id >= SYSTEMS.thermals.wakes && kinds.includes('thermal') && !off.has('thermals'),
+    wind: level.id >= SYSTEMS.wind.wakes && kinds.includes('wind') && !off.has('wind'),
+    lure: level.id >= SYSTEMS.lure.wakes && kinds.includes('lure') && !off.has('lure'),
+  };
+}
 
 const key = (x, y) => x + ',' + y;
 export function gorseSet(level) {
@@ -189,7 +203,8 @@ export function hareAnswer(level, falcon, hare, dist = burrowDistances(level)) {
   return { to, kind };
 }
 
-export function newFlight(level) {
+export function newFlight(level, opts = {}) {
+  const active = activeSystems(level, opts);
   return {
     levelId: level.id,
     falcon: level.falcon.slice(),
@@ -197,14 +212,89 @@ export function newFlight(level) {
     turns: 0,
     status: 'flying', // flying | caught | escaped | spent
     lastHareKind: null,
+    // M4 depth-system state: a thermal extra step waiting to be
+    // flown, and lure swings left on this flight.
+    awaitingExtra: false,
+    lureLeft: active.lure ? SYSTEMS.lure.swings : 0,
   };
 }
 
-// One falcon action: a direction name, or 'wait' (hover).
-// Returns {ok, reason?, state, events[]} — denials are named and
-// free (no turn spent, hare does not move).
-export function applyMove(level, state, action, dist = burrowDistances(level)) {
+// After the hare has answered (or been lured): the moor wind,
+// then the escape/spent checks. Resolution order per GOAL.md:
+// falcon move -> catch check -> hare answer -> wind push ->
+// escape/spent check. No system fires on the catching stoop,
+// and the gust does not blow once she is down the burrow.
+function settleTurn(level, next, events, active) {
+  if (next.hare[0] === level.burrow[0] && next.hare[1] === level.burrow[1]) {
+    next.status = 'escaped';
+    next.lastHareKind = 'home';
+    events.push({ type: 'escaped' });
+    return { ok: true, state: next, events };
+  }
+  if (active.wind && windTurn(next.turns)) {
+    const push = windPush(level, next.falcon);
+    events.push({
+      type: 'wind', dir: level.wind || 'east', pushed: push.pushed,
+      from: next.falcon.slice(), to: push.to.slice(),
+    });
+    next.falcon = push.to;
+    if (push.pushed && push.to[0] === next.hare[0] && push.to[1] === next.hare[1]) {
+      next.status = 'caught';
+      next.lastHareKind = 'caught';
+      events.push({ type: 'caught', via: 'wind' });
+      return { ok: true, state: next, events };
+    }
+  }
+  if (next.turns >= level.budget) {
+    next.status = 'spent';
+    events.push({ type: 'spent' });
+  }
+  return { ok: true, state: next, events };
+}
+
+function hareAnswers(level, next, events, active, dist, lured) {
+  const from = next.hare.slice();
+  if (lured) {
+    next.hare = lureAnswer(level, next.falcon, next.hare);
+    const moved = next.hare[0] !== from[0] || next.hare[1] !== from[1];
+    next.lastHareKind = 'lured';
+    events.push({ type: 'hare', kind: 'lured', moved, from, to: next.hare.slice() });
+  } else {
+    const answer = hareAnswer(level, next.falcon, next.hare, dist);
+    next.hare = answer.to;
+    next.lastHareKind = answer.kind;
+    events.push({ type: 'hare', kind: answer.kind, from, to: answer.to.slice() });
+  }
+  return settleTurn(level, next, events, active);
+}
+
+// One falcon action: a direction name, 'wait' (hover) or 'lure'
+// (swing the lure, IX+). Returns {ok, reason?, state, events[]} —
+// denials are named and free (no turn spent, hare does not move).
+// A turn is one hare answer: landing on a thermal (VII+) holds
+// her answer while the falcon stoops once more for free.
+export function applyMove(level, state, action, dist = burrowDistances(level), opts = {}) {
   if (state.status !== 'flying') return { ok: false, reason: 'The flight is over.', state, events: [] };
+  const active = activeSystems(level, opts);
+  const events = [];
+
+  if (action === 'lure') {
+    if (state.awaitingExtra)
+      return { ok: false, reason: 'Ride the thermal first — stoop once more before she answers.', state, events: [] };
+    if (!active.lure)
+      return { ok: false, reason: level.id < SYSTEMS.lure.wakes
+        ? 'The lure is still sealed in the journal — it wakes in flight IX.'
+        : 'No lure on this flight.', state, events: [] };
+    if (state.lureLeft <= 0)
+      return { ok: false, reason: 'Both lure swings are spent — she will not come again.', state, events: [] };
+    const next = {
+      ...state, falcon: state.falcon.slice(), hare: state.hare.slice(),
+      turns: state.turns + 1, lureLeft: state.lureLeft - 1, awaitingExtra: false,
+    };
+    events.push({ type: 'lure', swingsLeft: next.lureLeft });
+    return hareAnswers(level, next, events, active, dist, true);
+  }
+
   let target = state.falcon.slice();
   if (action !== 'wait') {
     const d = DIRS[action];
@@ -217,32 +307,33 @@ export function applyMove(level, state, action, dist = burrowDistances(level)) {
     if (target[0] === level.burrow[0] && target[1] === level.burrow[1])
       return { ok: false, reason: 'The burrow mouth — too low and dark to stoop into.', state, events: [] };
   }
+
+  const extra = state.awaitingExtra;
   const next = {
     ...state,
     falcon: target,
     hare: state.hare.slice(),
-    turns: state.turns + 1,
-    events: undefined,
+    turns: extra ? state.turns : state.turns + 1,
+    awaitingExtra: false,
   };
-  const events = [];
+  if (extra) events.push({ type: 'extra-step' });
+  // catch check before any system fires
   if (target[0] === state.hare[0] && target[1] === state.hare[1]) {
     next.status = 'caught';
     next.lastHareKind = 'caught';
-    events.push({ type: 'caught' });
+    events.push({ type: 'caught', via: extra ? 'thermal' : 'stoop' });
     return { ok: true, state: next, events };
   }
-  const answer = hareAnswer(level, target, state.hare, dist);
-  next.hare = answer.to;
-  next.lastHareKind = answer.kind;
-  events.push({ type: 'hare', kind: answer.kind, from: state.hare.slice(), to: answer.to.slice() });
-  if (answer.kind === 'home') {
-    next.status = 'escaped';
-    events.push({ type: 'escaped' });
-  } else if (next.turns >= level.budget) {
-    next.status = 'spent';
-    events.push({ type: 'spent' });
+  // thermal: landing on an updraft holds the hare's answer while
+  // the falcon stoops once more, once per turn (the extra step
+  // itself never chains, and a wind push onto a thermal does
+  // not trigger one — only a stoop landing does)
+  if (!extra && action !== 'wait' && active.thermals && isThermal(level, target[0], target[1])) {
+    next.awaitingExtra = true;
+    events.push({ type: 'thermal', cell: target.slice() });
+    return { ok: true, state: next, events };
   }
-  return { ok: true, state: next, events };
+  return hareAnswers(level, next, events, active, dist, false);
 }
 
 export function rankFor(level, turns) {
@@ -251,34 +342,94 @@ export function rankFor(level, turns) {
   return 'B';
 }
 
-// Exact BFS solver over (falcon, hare). Actions include 'wait'.
-// Returns the optimal action list, or null if uncatchable.
-export function solve(level, maxDepth = 16) {
+// Replay an action list; returns the final state (or null if a
+// denial interrupts the line).
+export function replay(level, actions, opts = {}) {
   const dist = burrowDistances(level);
-  const start = newFlight(level);
-  const seen = new Set([key(...start.falcon) + '|' + key(...start.hare)]);
-  const queue = [{ state: start, path: [] }];
-  while (queue.length) {
-    const { state, path } = queue.shift();
-    if (path.length >= maxDepth) continue;
-    for (const action of ['east', 'west', 'south', 'north', 'wait']) {
-      const r = applyMove(level, state, action, dist);
+  let state = newFlight(level, opts);
+  for (const action of actions) {
+    const r = applyMove(level, state, action, dist, opts);
+    if (!r.ok) return null;
+    state = r.state;
+  }
+  return state;
+}
+
+// Exact solver over (falcon, hare, lure swings, thermal pending,
+// turn modulo the gust). Cost is turns (hare answers); a thermal
+// extra step is free, so this is Dijkstra, not plain BFS. Ties
+// prefer lines that actually use the depth systems, so the
+// certified line shows the systems working. Returns the optimal
+// action list, or null if uncatchable inside maxTurns.
+export function solve(level, maxTurns = 20, opts = {}) {
+  const dist = burrowDistances(level);
+  const start = newFlight(level, opts);
+  const stateKey = (st) => key(...st.falcon) + '|' + key(...st.hare) +
+    '|' + st.lureLeft + '|' + (st.awaitingExtra ? 1 : 0) + '|' + (st.turns % SYSTEMS.wind.everyTurns);
+  const best = new Map([[stateKey(start), [0, 0, 0]]]);
+  // tiny binary heap on (turns, -systemUses, actions)
+  const heap = [{ state: start, path: [], uses: 0 }];
+  const cost = (n) => [n.state.turns, -n.uses, n.path.length];
+  const less = (a, b) => {
+    const ca = cost(a), cb = cost(b);
+    return ca[0] !== cb[0] ? ca[0] < cb[0] : ca[1] !== cb[1] ? ca[1] < cb[1] : ca[2] < cb[2];
+  };
+  const push = (n) => {
+    heap.push(n);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const parent = (i - 1) >> 1;
+      if (!less(heap[i], heap[parent])) break;
+      [heap[i], heap[parent]] = [heap[parent], heap[i]];
+      i = parent;
+    }
+  };
+  const pop = () => {
+    const top = heap[0], last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = i * 2 + 1, r = l + 1;
+        let m = i;
+        if (l < heap.length && less(heap[l], heap[m])) m = l;
+        if (r < heap.length && less(heap[r], heap[m])) m = r;
+        if (m === i) break;
+        [heap[i], heap[m]] = [heap[m], heap[i]];
+        i = m;
+      }
+    }
+    return top;
+  };
+  while (heap.length) {
+    const node = pop();
+    const { state, path } = node;
+    if (state.turns > maxTurns) continue;
+    for (const action of ['east', 'west', 'south', 'north', 'wait', 'lure']) {
+      const r = applyMove(level, state, action, dist, opts);
       if (!r.ok) continue;
+      const uses = node.uses + r.events.filter((e) =>
+        e.type === 'thermal' || e.type === 'lure' || (e.type === 'wind' && e.pushed)).length;
       if (r.state.status === 'caught') return [...path, action];
       if (r.state.status !== 'flying') continue;
-      const k = key(...r.state.falcon) + '|' + key(...r.state.hare);
-      if (seen.has(k)) continue;
-      seen.add(k);
-      queue.push({ state: r.state, path: [...path, action] });
+      const child = { state: r.state, path: [...path, action], uses };
+      const k = stateKey(r.state);
+      const c = cost(child);
+      const seen = best.get(k);
+      if (seen && (seen[0] < c[0] || (seen[0] === c[0] &&
+        (seen[1] < c[1] || (seen[1] === c[1] && seen[2] <= c[2]))))) continue;
+      best.set(k, c);
+      push(child);
     }
   }
   return null;
 }
 
-// --- Sealed depth-system helpers (M4 binding rules) ---
+// --- Depth-system helpers (M4 binding rules, live) ---
 
 // Thermals (VII): marked updraft cells. Landing on one grants an
 // immediate extra step before the hare answers, once per turn.
+// The extra step costs no turn; declining it is a hover.
 export function isThermal(level, x, y) {
   return (level.thermals || []).some(([tx, ty]) => tx === x && ty === y);
 }
