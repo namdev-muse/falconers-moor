@@ -1,4 +1,4 @@
-// The Falconer's Moor v0.4.0 — headless render check.
+// The Falconer's Moor v0.5.0 — headless render check.
 // Menu, flight I solver-line win by keyboard, hover-escape fail,
 // flight III deep link, portrait and wide screenshots, settings,
 // live system chips, thermal extra step, gust countdown,
@@ -12,7 +12,7 @@ const game = await launchGame({ width: 1600, height: 900 });
 const { page } = game;
 try {
   await game.goto('');
-  check('hook version 0.4.0', await page.evaluate(() => window.__falcon.version) === '0.4.0');
+  check('hook version 0.5.0', await page.evaluate(() => window.__falcon.version) === '0.5.0');
   check('menu mode at boot', await page.evaluate(() => window.__falcon.mode()) === 'menu');
   const menuText = await page.evaluate(() => document.getElementById('menu').innerText);
   check('menu title', menuText.includes("Falconer's Moor"));
@@ -25,7 +25,7 @@ try {
   check('menu awake system chips',
     menuText.includes('Thermals — extra step, from flight VII') &&
     menuText.includes('Moor wind — gust every 4th stoop, from VIII') &&
-    menuText.includes('The lure — L, two swings, from IX'));
+    menuText.includes('The lure — L, two swings, costs the stoop, from IX'));
   const settings = await page.evaluate(() => window.__falcon.settings());
   check('settings present', typeof settings.shake === 'boolean' &&
     typeof settings.flash === 'boolean' && typeof settings.volume === 'number',
@@ -185,6 +185,8 @@ try {
     state.wind === 'east' && state.gustIn === 4, JSON.stringify(state));
   check('flight VIII chip counts the gust down', await page.evaluate(() =>
     document.getElementById('chip-wind').textContent.includes('gust in 4')));
+  check('flight VIII thermals chip says none on this flight', await page.evaluate(() =>
+    document.getElementById('chip-thermals').textContent.includes('none on this flight')));
   await game.shot(path.join(shots, 'flight8.png'));
   for (const k of ['ArrowUp', 'ArrowUp', 'ArrowLeft', 'ArrowLeft']) {
     await page.keyboard.press(k);
@@ -204,6 +206,9 @@ try {
   check('lure button visible with swings left', await page.evaluate(() =>
     document.getElementById('btn-lure').style.display !== 'none' &&
     document.getElementById('btn-lure').textContent.includes('2 left')));
+  check('lure chip + button name the stoop cost', await page.evaluate(() =>
+    document.getElementById('chip-lure').textContent.includes('costs the stoop') &&
+    document.getElementById('btn-lure').textContent.includes('costs the stoop')));
   await page.keyboard.press('l');
   await page.waitForTimeout(500);
   state = await page.evaluate(() => window.__falcon.state());
