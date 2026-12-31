@@ -100,11 +100,12 @@ npm run serve         # local server on port 8998
 
 ## Version
 
-v0.4.0 — M4: the depth systems bind — thermals (VII), moor
-wind (VIII) and the lure (IX), combined X–XII. Flights VII–XII
-re-searched and re-certified under the live rules (pars
-10/9/11/9/11/12), each system ablation-proven load-bearing.
-See `docs/DEVLOG.md`.
+v0.5.0 — M5: the PEAK presentation pass — painted moor texture
+(heather sprigs, bracken fronds, moss, stone) cached per flight,
+authored falcon/hare/gorse detail, dawn rays and foreground
+bracken, showpiece field-journal menu, label-collision rules so
+every readout is owned by the thing it describes. Visual
+scorecard 2.6 average, no category below 2. See `docs/DEVLOG.md`.
 
 MIT licensed. Built by Iggy for Nam under the GitHub account
 namdev-muse; game #78 in the rolling sprint series.

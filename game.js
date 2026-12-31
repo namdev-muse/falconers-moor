@@ -1,11 +1,11 @@
-// The Falconer's Moor v0.4.0 — Canvas 2D moor scene.
+// The Falconer's Moor v0.5.0 — Canvas 2D moor scene.
 // Dawn over heather and bracken: a top-down moor with gorse
 // clumps, a burrow mound, an authored falcon and hare, drifting
 // mist and a field-journal HUD. Sim lives in physics.js.
 import {
   VERSION, LEVELS, SYSTEMS, DIRS, newFlight, applyMove, rankFor,
   burrowDistances, isGorse, manhattan, activeSystems,
-} from './physics.js?v=0.4.0';
+} from './physics.js?v=0.5.0';
 
 const canvas = document.getElementById('moor');
 const ctx = canvas.getContext('2d');
@@ -86,7 +86,7 @@ let endTimer = null;
 const anim = {
   falcon: level.falcon.slice(), hare: level.hare.slice(),
   falconFrom: level.falcon.slice(), hareFrom: level.hare.slice(),
-  t: 1, hareDir: [1, 0], falconDir: [1, 0],
+  t: 1, hareDir: [1, 0], falconDir: [1, 0], falconAng: Math.PI / 2,
 };
 const particles = [];
 const floaters = [];
@@ -128,14 +128,18 @@ function syncHud() {
           : 'Thermals awake — land on a shimmer for an extra step', 'active']
       : kinds.includes('thermal')
         ? ['Thermal shimmer on the moor — inert, wakes in flight VII', 'sign']
-        : ['? Thermals — wakes in flight VII', 'sealed'],
+        : level.id > 7
+          ? ['Thermals — none on this flight', 'sealed']
+          : ['? Thermals — wakes in flight VII', 'sealed'],
     wind: active.wind
       ? [`Moor wind ${level.wind} — gust in ${gustIn} ${gustIn === 1 ? 'stoop' : 'stoops'}`, 'active']
       : kinds.includes('wind')
         ? ['Moor wind bending the bracken east — inert, wakes in flight VIII', 'sign']
-        : ['? Moor wind — wakes in flight VIII', 'sealed'],
+        : level.id > 8
+          ? ['Moor wind — none on this flight', 'sealed']
+          : ['? Moor wind — wakes in flight VIII', 'sealed'],
     lure: active.lure
-      ? [`The lure — L swings it (${flight.lureLeft} ${flight.lureLeft === 1 ? 'swing' : 'swings'} left)`, 'active']
+      ? [`The lure — L swings it, costs the stoop (${flight.lureLeft} ${flight.lureLeft === 1 ? 'swing' : 'swings'} left)`, 'active']
       : kinds.includes('lure')
         ? ['The lure rests on the glove — inert, wakes in flight IX', 'sign']
         : ['? The lure — wakes in flight IX', 'sealed'],
@@ -149,7 +153,7 @@ function syncHud() {
   const lureBtn = $('btn-lure');
   lureBtn.style.display = active.lure ? '' : 'none';
   lureBtn.disabled = !active.lure || flight.lureLeft <= 0 || flight.awaitingExtra || mode !== 'flying';
-  lureBtn.innerHTML = `Swing lure <kbd>L</kbd> · ${flight.lureLeft} left`;
+  lureBtn.innerHTML = `Swing lure <kbd>L</kbd> · ${flight.lureLeft} left · costs the stoop`;
 }
 
 function startLevel(id) {
@@ -357,6 +361,35 @@ function drawMoor(now) {
   ctx.fillRect(sunX - 200, sunY - 200, 400, 400);
   ctx.fillStyle = '#ffe3ae';
   ctx.beginPath(); ctx.arc(sunX, sunY, 26, 0, Math.PI * 2); ctx.fill();
+  // dawn rays fanning from the low sun
+  ctx.save();
+  ctx.translate(sunX, sunY);
+  for (let i = 0; i < 7; i++) {
+    const a = Math.PI * (0.55 + i * 0.16) + Math.sin(now * 0.00012 + i) * 0.01;
+    const grad = ctx.createLinearGradient(0, 0, Math.cos(a) * w * 0.7, Math.sin(a) * w * 0.7);
+    grad.addColorStop(0, 'rgba(255,214,150,0.10)');
+    grad.addColorStop(1, 'rgba(255,214,150,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a - 0.035) * w * 0.7, Math.sin(a - 0.035) * w * 0.7);
+    ctx.lineTo(Math.cos(a + 0.035) * w * 0.7, Math.sin(a + 0.035) * w * 0.7);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  // distant dawn birds, wings beating slow
+  ctx.strokeStyle = 'rgba(44,36,48,0.75)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 6; i++) {
+    const bx = ((now * 0.012 * (1 + i * 0.13) + i * 260) % (w + 160)) - 80;
+    const by = h * (0.10 + (i % 3) * 0.045) + Math.sin(now * 0.001 + i * 2.1) * 6;
+    const flapB = Math.sin(now * 0.008 + i * 1.7) * 5;
+    ctx.beginPath();
+    ctx.moveTo(bx - 11, by - flapB);
+    ctx.quadraticCurveTo(bx - 4, by + 3, bx, by);
+    ctx.quadraticCurveTo(bx + 4, by + 3, bx + 11, by - flapB);
+    ctx.stroke();
+  }
   // distant hill silhouettes
   ctx.fillStyle = 'rgba(58,48,66,0.75)';
   ctx.beginPath();
@@ -372,56 +405,165 @@ function drawMoor(now) {
     ctx.lineTo(x, h * 0.38 - Math.sin(x * 0.005 + 4.2) * 20 - Math.sin(x * 0.013 + 2) * 8);
   }
   ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+  // heather speckle on the near hill so it is not a flat band
+  for (let i = 0; i < 260; i++) {
+    const hx = hash(i, 7, 41) * w;
+    const hy = h * 0.40 + hash(i, 7, 42) * h * 0.55;
+    ctx.fillStyle = i % 3 ? 'rgba(122,90,126,0.20)' : 'rgba(168,95,44,0.18)';
+    ctx.beginPath(); ctx.ellipse(hx, hy, 5 + hash(i, 7, 43) * 9, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+// Painted moor texture, rendered once per flight/size into an
+// offscreen canvas (M5): layered heather, bracken, moss and stone
+// instead of flat checker fills. Animated things draw over it.
+let boardCache = { key: '', canvas: null };
+function boardTexture() {
+  const { cell } = view;
+  const key = [level.id, Math.round(cell * 10), level.w, level.h].join(':');
+  if (boardCache.key === key && boardCache.canvas) return boardCache.canvas;
+  const S = 1.75;
+  const cv = document.createElement('canvas');
+  cv.width = Math.ceil(cell * level.w * S);
+  cv.height = Math.ceil(cell * level.h * S);
+  const g = cv.getContext('2d');
+  g.scale(S, S);
+  const W = cell * level.w, H = cell * level.h;
+  const windLean = signsOf(level).some((s) => s.kind === 'wind')
+    ? DIRS[level.wind || 'east'][0] : 0;
+  for (let y = 0; y < level.h; y++) {
+    for (let x = 0; x < level.w; x++) {
+      const px = x * cell, py = y * cell;
+      const r = hash(x, y, level.id);
+      // dawn-lit ground: warm from the east, cool in the west
+      const grad = g.createLinearGradient(px, py, px + cell, py + cell);
+      const warm = x / Math.max(1, level.w - 1);
+      grad.addColorStop(0, r < 0.4 ? '#66583f' : r < 0.7 ? '#5f5c40' : '#6d5a44');
+      grad.addColorStop(1, warm > 0.6 ? '#7d6a4a' : '#71634a');
+      g.fillStyle = grad;
+      g.fillRect(px, py, cell, cell);
+    }
+  }
+  // large soft vegetation drifts crossing cell seams
+  for (let i = 0; i < level.w * level.h * 2; i++) {
+    const dx = hash(i, level.id, 501) * W, dy = hash(i, level.id, 502) * H;
+    const dr = cell * (0.35 + hash(i, level.id, 503) * 0.75);
+    const kind = i % 3;
+    const rg = g.createRadialGradient(dx, dy, 2, dx, dy, dr);
+    rg.addColorStop(0, kind === 0 ? 'rgba(122,90,126,0.18)'
+      : kind === 1 ? 'rgba(84,102,58,0.20)' : 'rgba(150,96,52,0.16)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg;
+    g.beginPath(); g.ellipse(dx, dy, dr, dr * 0.62, hash(i, level.id, 504) * 3, 0, Math.PI * 2); g.fill();
+  }
+  for (let y = 0; y < level.h; y++) {
+    for (let x = 0; x < level.w; x++) {
+      const px = x * cell, py = y * cell;
+      const r = hash(x, y, level.id);
+      // moss cushions
+      for (let i = 0; i < 5; i++) {
+        g.fillStyle = i % 2 ? 'rgba(92,110,62,0.5)' : 'rgba(74,92,52,0.5)';
+        g.beginPath();
+        g.ellipse(px + hash(x, y, 600 + i) * cell, py + hash(x, y, 620 + i) * cell,
+          cell * (0.08 + hash(x, y, 640 + i) * 0.1), cell * 0.055, hash(x, y, 660 + i) * 3, 0, Math.PI * 2);
+        g.fill();
+      }
+      // heather sprigs: wiry stems with flower bells
+      if (r > 0.22) {
+        for (let i = 0; i < 7; i++) {
+          const hx = px + (0.12 + hash(x, y, 700 + i) * 0.76) * cell;
+          const hy = py + (0.45 + hash(x, y, 720 + i) * 0.5) * cell;
+          const hh = cell * (0.16 + hash(x, y, 740 + i) * 0.14);
+          g.strokeStyle = 'rgba(62,74,44,0.8)';
+          g.lineWidth = Math.max(1, cell * 0.016);
+          g.beginPath(); g.moveTo(hx, hy);
+          g.quadraticCurveTo(hx + cell * 0.03, hy - hh * 0.6, hx + (hash(x, y, 760 + i) - 0.5) * cell * 0.1, hy - hh);
+          g.stroke();
+          for (let b = 0; b < 5; b++) {
+            const t = b / 5;
+            g.fillStyle = b % 2 ? 'rgba(168,122,168,0.8)' : 'rgba(138,98,146,0.8)';
+            g.beginPath();
+            g.arc(hx + (hash(x, y, 780 + i * 5 + b) - 0.5) * cell * 0.07,
+              hy - hh * (0.45 + t * 0.55), Math.max(1.2, cell * 0.021), 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+      }
+      // bracken fronds with leaflets, leaning with the wind sign
+      for (let i = 0; i < 2; i++) {
+        const bx = px + (0.18 + hash(x, y, 900 + i) * 0.64) * cell;
+        const by = py + cell * (0.72 + hash(x, y, 920 + i) * 0.24);
+        const lean = (hash(x, y, 940 + i) - 0.5) * cell * 0.34 + windLean * cell * 0.30;
+        const fh = cell * (0.30 + hash(x, y, 960 + i) * 0.14);
+        g.strokeStyle = 'rgba(146,84,38,0.75)';
+        g.lineWidth = Math.max(1.2, cell * 0.022);
+        g.beginPath(); g.moveTo(bx, by);
+        g.quadraticCurveTo(bx + lean * 0.3, by - fh * 0.6, bx + lean, by - fh);
+        g.stroke();
+        g.strokeStyle = 'rgba(178,104,48,0.55)';
+        g.lineWidth = Math.max(1, cell * 0.016);
+        for (let lf = 1; lf <= 5; lf++) {
+          const t = lf / 6;
+          const sx = bx + lean * t * t, sy = by - fh * t;
+          const ll = cell * 0.075 * (1 - t * 0.55);
+          g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(sx - ll * 0.6, sy - ll * 0.5, sx - ll, sy - ll * 0.25); g.stroke();
+          g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(sx + ll * 0.6, sy - ll * 0.5, sx + ll, sy - ll * 0.25); g.stroke();
+        }
+      }
+      // scattered stones + grit
+      for (let i = 0; i < 4; i++) {
+        g.fillStyle = i % 2 ? 'rgba(196,178,148,0.55)' : 'rgba(120,104,84,0.6)';
+        g.beginPath();
+        g.ellipse(px + hash(x, y, 1000 + i) * cell, py + hash(x, y, 1020 + i) * cell,
+          cell * (0.03 + hash(x, y, 1040 + i) * 0.035), cell * 0.024, hash(x, y, 1060 + i) * 3, 0, Math.PI * 2);
+        g.fill();
+      }
+      // cell seam: soft shadow + dawn highlight, grid stays readable
+      g.strokeStyle = 'rgba(40,30,20,0.34)';
+      g.lineWidth = 1;
+      g.strokeRect(px + 0.5, py + 0.5, cell - 1, cell - 1);
+      g.strokeStyle = 'rgba(255,227,174,0.10)';
+      g.beginPath(); g.moveTo(px + 1, py + 1); g.lineTo(px + cell - 1, py + 1); g.stroke();
+    }
+  }
+  // dawn light pool from the east + inner edge shade
+  const pool = g.createRadialGradient(W * 0.92, H * 0.1, 10, W * 0.92, H * 0.1, W * 0.95);
+  pool.addColorStop(0, 'rgba(255,214,150,0.20)');
+  pool.addColorStop(1, 'rgba(255,214,150,0)');
+  g.fillStyle = pool; g.fillRect(0, 0, W, H);
+  boardCache = { key, canvas: cv };
+  return cv;
 }
 
 function drawBoard(now) {
   const { cell, ox, oy } = view;
-  // moor board with soft edge
+  // leather-bound board frame with brass corner studs
   ctx.save();
-  ctx.shadowColor = 'rgba(20,12,6,0.55)';
-  ctx.shadowBlur = 34; ctx.shadowOffsetY = 14;
-  ctx.fillStyle = '#6d5a43';
-  roundRect(ox - 12, oy - 12, cell * level.w + 24, cell * level.h + 24, 18);
+  ctx.shadowColor = 'rgba(20,12,6,0.6)';
+  ctx.shadowBlur = 38; ctx.shadowOffsetY = 16;
+  const frame = ctx.createLinearGradient(ox, oy, ox + cell * level.w, oy + cell * level.h);
+  frame.addColorStop(0, '#6b4a2f');
+  frame.addColorStop(0.5, '#54381f');
+  frame.addColorStop(1, '#6b4a2f');
+  ctx.fillStyle = frame;
+  roundRect(ox - 14, oy - 14, cell * level.w + 28, cell * level.h + 28, 16);
   ctx.fill();
   ctx.restore();
-
-  for (let y = 0; y < level.h; y++) {
-    for (let x = 0; x < level.w; x++) {
-      const px = ox + x * cell, py = oy + y * cell;
-      const r = hash(x, y, level.id);
-      // heather / bracken / moss ground
-      const base = r < 0.34 ? '#6f6248' : r < 0.58 ? '#77604e' : r < 0.8 ? '#65704c' : '#7d6852';
-      ctx.fillStyle = base;
-      ctx.fillRect(px, py, cell, cell);
-      // heather bloom patches
-      if (r > 0.3) {
-        ctx.fillStyle = r > 0.75 ? 'rgba(150,104,150,0.5)' : 'rgba(122,90,126,0.38)';
-        for (let i = 0; i < 16; i++) {
-          const hx = px + hash(x, y, 10 + i) * cell;
-          const hy = py + hash(x, y, 30 + i) * cell;
-          ctx.beginPath();
-          ctx.ellipse(hx, hy, cell * (0.05 + hash(x, y, 50 + i) * 0.07), cell * 0.04, hash(x, y, 70 + i) * 3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      // bracken fronds
-      ctx.strokeStyle = 'rgba(168,95,44,0.55)';
-      ctx.lineWidth = Math.max(1, cell * 0.02);
-      for (let i = 0; i < 4; i++) {
-        const bx = px + hash(x, y, 90 + i) * cell;
-        const by = py + cell * (0.55 + hash(x, y, 110 + i) * 0.4);
-        const windLean = signsOf(level).some((s) => s.kind === 'wind') ? (DIRS[level.wind || 'east'][0]) * cell * 0.34 : 0;
-        const lean = (hash(x, y, 130 + i) - 0.5) * cell * 0.3 + windLean;
-        ctx.beginPath();
-        ctx.moveTo(bx, by);
-        ctx.quadraticCurveTo(bx + lean * 0.4, by - cell * 0.18, bx + lean, by - cell * 0.3);
-        ctx.stroke();
-      }
-      // cell seam
-      ctx.strokeStyle = 'rgba(46,36,26,0.35)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(px + 0.5, py + 0.5, cell - 1, cell - 1);
-    }
+  ctx.strokeStyle = 'rgba(230,205,160,0.35)';
+  ctx.lineWidth = 1;
+  roundRect(ox - 14.5, oy - 14.5, cell * level.w + 29, cell * level.h + 29, 16);
+  ctx.stroke();
+  ctx.save();
+  roundRect(ox, oy, cell * level.w, cell * level.h, 6);
+  ctx.clip();
+  ctx.drawImage(boardTexture(), ox, oy, cell * level.w, cell * level.h);
+  ctx.restore();
+  for (const [sx, sy] of [[ox - 7, oy - 7], [ox + cell * level.w + 7, oy - 7],
+    [ox - 7, oy + cell * level.h + 7], [ox + cell * level.w + 7, oy + cell * level.h + 7]]) {
+    ctx.fillStyle = '#c9a24e';
+    ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,240,200,0.8)';
+    ctx.beginPath(); ctx.arc(sx - 1, sy - 1, 1.2, 0, Math.PI * 2); ctx.fill();
   }
 
   // hover / legal stoop hints (where the falcon can go, never where she should)
@@ -433,12 +575,24 @@ function drawBoard(now) {
       if (tx === level.burrow[0] && ty === level.burrow[1]) continue;
       const [cx, cy] = cellCenter(tx, ty);
       const isHover = hoverCell && hoverCell[0] === tx && hoverCell[1] === ty;
-      ctx.fillStyle = isHover ? 'rgba(255,227,174,0.5)' : 'rgba(255,227,174,0.20)';
-      ctx.beginPath(); ctx.arc(cx, cy, cell * (isHover ? 0.16 : 0.10), 0, Math.PI * 2); ctx.fill();
-      if (isHover) {
-        ctx.strokeStyle = 'rgba(255,227,174,0.9)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(cx, cy, cell * 0.34, 0, Math.PI * 2); ctx.stroke();
-      }
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.005 + tx + ty);
+      ctx.fillStyle = isHover ? 'rgba(255,227,174,0.55)' : `rgba(255,227,174,${0.16 + pulse * 0.10})`;
+      ctx.beginPath(); ctx.arc(cx, cy, cell * (isHover ? 0.15 : 0.09), 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = isHover ? 'rgba(255,227,174,0.95)' : `rgba(255,227,174,${0.35 + pulse * 0.25})`;
+      ctx.lineWidth = isHover ? 2.4 : 1.6;
+      ctx.beginPath(); ctx.arc(cx, cy, cell * (isHover ? 0.36 : 0.30), 0, Math.PI * 2); ctx.stroke();
+      // chevron pointing the stoop direction
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(Math.atan2(d[1], d[0]));
+      ctx.strokeStyle = 'rgba(58,44,28,0.85)';
+      ctx.lineWidth = Math.max(1.6, cell * 0.035);
+      ctx.beginPath();
+      ctx.moveTo(-cell * 0.05, -cell * 0.09);
+      ctx.lineTo(cell * 0.07, 0);
+      ctx.lineTo(-cell * 0.05, cell * 0.09);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
@@ -452,12 +606,12 @@ function drawBoard(now) {
 // attached to the thing it describes (Dry Dock readability rule).
 function signLabel(text, cx, cy) {
   const c = view.cell;
-  ctx.font = `small-caps bold ${Math.max(11, c * 0.17)}px Georgia, serif`;
-  const w = ctx.measureText(text).width + 14;
+  ctx.font = `small-caps bold ${Math.max(10.5, c * 0.155)}px Georgia, serif`;
+  const w = ctx.measureText(text).width + 13;
   // keep the whole label on the board (edge signs clipped before)
   cx = Math.max(view.ox + w / 2 + 2, Math.min(view.ox + view.cell * level.w - w / 2 - 2, cx));
   cy = Math.max(view.oy + c * 0.17, Math.min(view.oy + view.cell * level.h - c * 0.17, cy));
-  ctx.fillStyle = 'rgba(46,36,26,0.78)';
+  ctx.fillStyle = 'rgba(38,28,18,0.82)';
   roundRect(cx - w / 2, cy - c * 0.15, w, c * 0.3, c * 0.15);
   ctx.fill();
   ctx.strokeStyle = 'rgba(201,154,107,0.85)';
@@ -500,7 +654,13 @@ function drawSigns(now) {
         const my = cy + c * 0.42 - phase * c * 0.95;
         ctx.beginPath(); ctx.arc(mx, my, Math.max(1.4, c * 0.028), 0, Math.PI * 2); ctx.fill();
       }
-      signLabel(activeSystems(level).thermals ? 'thermal · extra step' : 'thermal · inert', cx, cy + c * 0.62);
+      ctx.strokeStyle = `rgba(255,196,84,${0.55 + 0.3 * Math.sin(now * 0.006 + tx * 2)})`;
+      ctx.lineWidth = Math.max(1.6, c * 0.035);
+      ctx.beginPath(); ctx.ellipse(cx, cy + c * 0.34, c * 0.30, c * 0.12, 0, 0, Math.PI * 2); ctx.stroke();
+      const actorBelow = [flight.falcon, flight.hare].some(([ax, ay]) =>
+        Math.abs(ax - tx) <= 1 && ay >= ty && ay <= ty + 1);
+      signLabel(activeSystems(level).thermals ? 'thermal · extra step' : 'thermal · inert',
+        cx, actorBelow && ty > 0 ? cy - c * 0.66 : cy + c * 0.66);
     }
   } else if (sign.kind === 'wind') {
     // gust ribbons streaming in the wind's direction over the board
@@ -539,12 +699,15 @@ function drawSigns(now) {
       }
     }
     ctx.restore();
-    const gustIn = SYSTEMS.wind.everyTurns - (flight.turns % SYSTEMS.wind.everyTurns);
-    signLabel(activeSystems(level).wind ? `wind ${dir} · gust in ${gustIn}` : 'moor wind · inert',
-      ox + c * 1.5, oy + c * 0.32);
+    // No board pill for wind (M4 defect): the ribbons own the
+    // direction, the journal chip owns the gust countdown.
   } else if (sign.kind === 'lure') {
     const [cx, cy] = cellCenter(sign.cell[0], sign.cell[1]);
-    // falconer's glove on a perch post, lure resting on it
+    ctx.save();
+    ctx.translate(cx, cy); ctx.scale(0.74, 0.74); ctx.translate(-cx, -cy);
+    ctx.globalAlpha = 0.88;
+    // falconer's glove on a perch post, lure resting on it (kept
+    // small and muted so the hare wins the eye — M4 defect)
     ctx.fillStyle = '#5a4632';
     ctx.fillRect(cx - c * 0.045, cy + c * 0.05, c * 0.09, c * 0.42);
     ctx.save();
@@ -575,7 +738,13 @@ function drawSigns(now) {
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(c * 0.32, 0); ctx.stroke();
       ctx.restore();
     }
-    signLabel(activeSystems(level).lure ? `lure · L to swing (${flight.lureLeft} left)` : 'lure · inert', cx - c * 0.1, sign.cell[1] >= level.h - 1 ? cy - c * 0.62 : cy + c * 0.62);
+    ctx.restore();
+    const falconNear = Math.abs(flight.falcon[0] - sign.cell[0]) <= 1 &&
+      Math.abs(flight.falcon[1] - sign.cell[1]) <= 1;
+    const labelAbove = sign.cell[1] >= level.h - 1 ||
+      (falconNear && flight.falcon[1] >= sign.cell[1]);
+    signLabel(activeSystems(level).lure ? `lure · L to swing (${flight.lureLeft} left)` : 'lure · inert',
+      cx, labelAbove ? cy - c * 0.58 : cy + c * 0.58);
   }
   }
   ctx.restore();
@@ -642,14 +811,32 @@ function drawGorse(gx, gy, now) {
     }
     ctx.closePath(); ctx.fill();
   }
-  // gorse flowers
-  ctx.fillStyle = '#e9b93c';
-  for (let i = 0; i < 14; i++) {
+  // dawn rim light on the east edge of the clump
+  ctx.strokeStyle = 'rgba(255,214,150,0.28)';
+  ctx.lineWidth = Math.max(1.2, c * 0.022);
+  ctx.beginPath();
+  ctx.ellipse(cx + sway + c * 0.05, cy - c * 0.04, c * 0.42, c * 0.36, 0, -0.9, 0.9);
+  ctx.stroke();
+  // gorse spines
+  ctx.strokeStyle = 'rgba(28,42,22,0.85)';
+  ctx.lineWidth = Math.max(1, c * 0.018);
+  for (let i = 0; i < 22; i++) {
+    const a = hash(gx, gy, 240 + i) * Math.PI * 2;
+    const r0 = c * (0.18 + hash(gx, gy, 260 + i) * 0.16);
+    const sx = cx + sway + Math.cos(a) * r0, sy = cy - c * 0.03 + Math.sin(a) * r0 * 0.8;
+    ctx.beginPath(); ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + Math.cos(a) * c * 0.09, sy + Math.sin(a) * c * 0.07);
+    ctx.stroke();
+  }
+  // gorse flowers with amber centres
+  for (let i = 0; i < 18; i++) {
     const a = hash(gx, gy, 200 + i) * Math.PI * 2;
-    const rr = hash(gx, gy, 220 + i) * c * 0.34;
-    ctx.beginPath();
-    ctx.arc(cx + Math.cos(a) * rr + sway, cy - c * 0.05 + Math.sin(a) * rr * 0.75, Math.max(1.6, c * 0.035), 0, Math.PI * 2);
-    ctx.fill();
+    const rr = hash(gx, gy, 220 + i) * c * 0.36;
+    const fx = cx + Math.cos(a) * rr + sway, fy = cy - c * 0.05 + Math.sin(a) * rr * 0.75;
+    ctx.fillStyle = '#f2c94c';
+    ctx.beginPath(); ctx.arc(fx, fy, Math.max(1.8, c * 0.042), 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#b87a1e';
+    ctx.beginPath(); ctx.arc(fx, fy, Math.max(0.8, c * 0.018), 0, Math.PI * 2); ctx.fill();
   }
 }
 
@@ -696,6 +883,28 @@ function drawHare(now) {
   // head
   ctx.fillStyle = '#a98a68';
   ctx.beginPath(); ctx.arc(c * 0.30, -c * 0.03, c * 0.15, 0, Math.PI * 2); ctx.fill();
+  // fur strokes along the back
+  ctx.strokeStyle = 'rgba(84,62,42,0.55)';
+  ctx.lineWidth = Math.max(1, c * 0.018);
+  for (let i = 0; i < 7; i++) {
+    const fx = -c * 0.24 + i * c * 0.075;
+    ctx.beginPath();
+    ctx.moveTo(fx, -c * 0.13 + (i % 2) * c * 0.03);
+    ctx.quadraticCurveTo(fx + c * 0.05, -c * 0.16, fx + c * 0.10, -c * 0.10);
+    ctx.stroke();
+  }
+  // pale belly + long hind foot
+  ctx.fillStyle = 'rgba(232,216,188,0.85)';
+  ctx.beginPath(); ctx.ellipse(c * 0.02, c * 0.13, c * 0.24, c * 0.09, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#7d6248';
+  ctx.beginPath(); ctx.ellipse(-c * 0.10, c * 0.22, c * 0.17, c * 0.055, 0.15, 0, Math.PI * 2); ctx.fill();
+  // whiskers
+  ctx.strokeStyle = 'rgba(243,233,210,0.8)';
+  ctx.lineWidth = Math.max(0.8, c * 0.014);
+  for (const wy of [-0.04, 0.0, 0.04]) {
+    ctx.beginPath(); ctx.moveTo(c * 0.42, c * wy);
+    ctx.lineTo(c * 0.52, c * (wy * 1.8 - 0.02)); ctx.stroke();
+  }
   // eye
   ctx.fillStyle = '#1c140c';
   ctx.beginPath(); ctx.arc(c * 0.37, -c * 0.07, c * 0.032, 0, Math.PI * 2); ctx.fill();
@@ -705,10 +914,21 @@ function drawHare(now) {
   const hareTag = frozen ? 'frozen'
     : flight.lastHareKind === 'lured' && flight.status === 'flying' ? 'lured' : null;
   if (hareTag) {
-    ctx.fillStyle = 'rgba(243,233,210,0.95)';
-    ctx.font = `italic ${Math.max(11, c * 0.18)}px Georgia, serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText(hareTag, cx, cy - c * 0.52);
+    // pill tag above the ears, clamped on-board so gorse/edge
+    // can never swallow it (Dry Dock ownership rule)
+    ctx.font = `italic bold ${Math.max(11, c * 0.19)}px Georgia, serif`;
+    const tw = ctx.measureText(hareTag).width + 16;
+    const txp = Math.max(view.ox + tw / 2 + 2,
+      Math.min(view.ox + c * level.w - tw / 2 - 2, cx));
+    const typ = Math.max(view.oy + c * 0.2, cy - c * 0.62);
+    ctx.fillStyle = 'rgba(38,28,18,0.85)';
+    roundRect(txp - tw / 2, typ - c * 0.16, tw, c * 0.32, c * 0.16);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(201,154,107,0.9)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#f3e9d2';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(hareTag, txp, typ + 1);
+    ctx.textBaseline = 'alphabetic';
   }
 }
 
@@ -719,7 +939,12 @@ function drawFalcon(now) {
   const flap = Math.sin(now * (stooping ? 0.02 : 0.008)) * (stooping ? 0.16 : 0.30);
   const bob = Math.sin(now * 0.0022) * c * 0.03;
   const [dx, dy] = anim.falconDir;
-  const ang = Math.atan2(dy, dx) + Math.PI / 2;
+  const targetAng = Math.atan2(dy, dx) + Math.PI / 2;
+  let dAng = targetAng - anim.falconAng;
+  while (dAng > Math.PI) dAng -= Math.PI * 2;
+  while (dAng < -Math.PI) dAng += Math.PI * 2;
+  anim.falconAng += dAng * 0.16;
+  const ang = anim.falconAng;
   // shadow on the moor (offset by height)
   ctx.fillStyle = 'rgba(26,18,12,0.38)';
   ctx.save();
@@ -730,7 +955,7 @@ function drawFalcon(now) {
 
   ctx.save();
   ctx.translate(cx, cy + bob - c * 0.06);
-  ctx.scale(1.22, 1.22);
+  ctx.scale(1.08, 1.08);
   ctx.rotate(ang);
   // barred tail fan
   ctx.fillStyle = '#5a4632';
@@ -762,14 +987,30 @@ function drawFalcon(now) {
     ctx.quadraticCurveTo(c * 0.16, c * 0.14, c * 0.05, c * 0.12);
     ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(243,233,210,0.55)'; ctx.lineWidth = Math.max(1, c * 0.02); ctx.stroke();
-    // primary feather separations
-    ctx.strokeStyle = 'rgba(232,220,192,0.35)';
-    ctx.lineWidth = Math.max(1, c * 0.018);
-    for (let i = 0; i < 3; i++) {
+    // covert feather rows + primary separations
+    for (let row = 0; row < 3; row++) {
+      ctx.strokeStyle = `rgba(232,220,192,${0.20 - row * 0.04})`;
+      ctx.lineWidth = Math.max(1, c * 0.02);
       ctx.beginPath();
-      ctx.moveTo(c * (0.30 + i * 0.08), c * 0.06);
-      ctx.lineTo(c * (0.50 + i * 0.03), -c * (0.02 + i * 0.02));
+      ctx.moveTo(c * 0.08, -c * (0.06 - row * 0.055));
+      ctx.quadraticCurveTo(c * 0.34, -c * (0.20 - row * 0.07), c * (0.58 - row * 0.05), -c * (0.10 - row * 0.045));
       ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(40,30,20,0.55)';
+    ctx.lineWidth = Math.max(1, c * 0.018);
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(c * (0.28 + i * 0.075), c * 0.07);
+      ctx.lineTo(c * (0.48 + i * 0.035), -c * (0.01 + i * 0.025));
+      ctx.stroke();
+    }
+    // barred spots on the inner wing
+    ctx.fillStyle = 'rgba(232,220,192,0.4)';
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.ellipse(c * (0.16 + (i % 3) * 0.11), -c * 0.02 + Math.floor(i / 3) * c * 0.07,
+        c * 0.028, c * 0.016, 0.5, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -780,11 +1021,30 @@ function drawFalcon(now) {
   body.addColorStop(1, '#e3d3ae');
   ctx.fillStyle = body;
   ctx.beginPath(); ctx.ellipse(0, 0, c * 0.13, c * 0.26, 0, 0, Math.PI * 2); ctx.fill();
+  // barred breast chevrons
+  ctx.strokeStyle = 'rgba(74,58,40,0.65)';
+  ctx.lineWidth = Math.max(1, c * 0.02);
+  for (let i = 0; i < 4; i++) {
+    const by = c * (-0.02 + i * 0.055);
+    ctx.beginPath();
+    ctx.moveTo(-c * 0.07, by);
+    ctx.quadraticCurveTo(0, by + c * 0.035, c * 0.07, by);
+    ctx.stroke();
+  }
   // head with moustache marks
   ctx.fillStyle = '#3a342a';
   ctx.beginPath(); ctx.arc(0, -c * 0.26, c * 0.11, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#e3d3ae';
   ctx.beginPath(); ctx.ellipse(0, -c * 0.20, c * 0.065, c * 0.07, 0, 0, Math.PI * 2); ctx.fill();
+  // dark moustache marks either side of the cream cheek
+  ctx.fillStyle = '#2a241c';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(side * c * 0.045, -c * 0.27);
+    ctx.lineTo(side * c * 0.085, -c * 0.16);
+    ctx.lineTo(side * c * 0.04, -c * 0.155);
+    ctx.closePath(); ctx.fill();
+  }
   ctx.fillStyle = '#2a241c';
   ctx.beginPath(); ctx.moveTo(-c * 0.035, -c * 0.30); ctx.lineTo(0, -c * 0.36); ctx.lineTo(c * 0.035, -c * 0.30); ctx.closePath(); ctx.fill();
   // eyes + cere
@@ -812,6 +1072,32 @@ function drawMist(now) {
   }
 }
 
+function drawForeground(now) {
+  // near bracken silhouettes framing the bottom corners
+  const { w, h } = view;
+  for (const corner of [0, 1]) {
+    for (let i = 0; i < 9; i++) {
+      const bx = corner ? w - hash(i, corner, 31) * w * 0.16 : hash(i, corner, 31) * w * 0.16;
+      const fh = h * (0.10 + hash(i, corner, 32) * 0.13);
+      const lean = (corner ? -1 : 1) * (18 + hash(i, corner, 33) * 30)
+        + Math.sin(now * 0.0011 + i * 1.3 + corner * 3) * 5;
+      ctx.strokeStyle = 'rgba(34,26,30,0.72)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(bx, h + 4);
+      ctx.quadraticCurveTo(bx + lean * 0.3, h - fh * 0.6, bx + lean, h - fh);
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      for (let lf = 1; lf <= 5; lf++) {
+        const t = lf / 6;
+        const sx = bx + lean * t * t, sy = h - fh * t;
+        const ll = 26 * (1 - t * 0.55);
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - ll, sy - ll * 0.4); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + ll, sy - ll * 0.4); ctx.stroke();
+      }
+    }
+  }
+}
+
 function drawParticles(dt) {
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
@@ -828,12 +1114,22 @@ function drawParticles(dt) {
     const f = floaters[i];
     f.t += dt;
     if (f.t > 1.6) { floaters.splice(i, 1); continue; }
-    const [px, py] = cellCenter(f.x - 0.5, f.y - 0.5);
+    const [px0, py] = cellCenter(f.x - 0.5, f.y - 0.5);
     ctx.globalAlpha = Math.min(1, (1.6 - f.t) / 0.5);
+    ctx.font = `small-caps bold ${Math.max(14, view.cell * 0.27)}px Georgia, serif`;
+    const fw = ctx.measureText(f.text).width + 18;
+    const px = Math.max(view.ox + fw / 2 + 2,
+      Math.min(view.ox + view.cell * level.w - fw / 2 - 2, px0));
+    // stack simultaneous floaters so banners never overlap
+    const fy = Math.max(view.oy + view.cell * 0.3,
+      py - view.cell * 0.55 - f.t * view.cell * 0.4 - i * view.cell * 0.42);
+    ctx.fillStyle = 'rgba(38,28,18,0.72)';
+    roundRect(px - fw / 2, fy - view.cell * 0.21, fw, view.cell * 0.42, view.cell * 0.21);
+    ctx.fill();
     ctx.fillStyle = '#f3e9d2';
-    ctx.font = `small-caps bold ${Math.max(15, view.cell * 0.3)}px Georgia, serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText(f.text, px, py - f.t * view.cell * 0.55);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(f.text, px, fy + 1);
+    ctx.textBaseline = 'alphabetic';
   }
   ctx.globalAlpha = 1;
 }
