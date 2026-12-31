@@ -1,5 +1,20 @@
 # Devlog — The Falconer's Moor
 
+## v1.0.0 — release (2026-12-31)
+
+The sprint closes at the PEAK gate. Release-only bump from the
+playtested v0.5.0 build — no gameplay, feel or UI code changes.
+Twelve flights (pars 6/7/8/7/10/8/10/9/11/9/11/12, budgets
+par+4), each solver-certified at par rank S; greedy tail-chase
+fails every flight, random stooping wins at most 0.1% over 2000
+seeded trials, hovering forever never wins. Thermals, moor wind
+and the lure wake in VII/VIII/IX and combine through XII, each
+ablation-proven load-bearing. Visual scorecard 2.6 average, no
+category below 2. Known cosmetic notes carried honestly: a
+thermal floater can briefly stack over its label, the lure icon
+can sit partly behind gorse, floaters fade fast, and the
+south-heading falcon reads briefly moth-like — none blocks play.
+
 ## v0.5.0 — M5, the PEAK pass (2026-12-31)
 
 Presentation max-out, no rule changes. The board is now a
