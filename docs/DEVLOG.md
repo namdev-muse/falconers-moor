@@ -1,5 +1,22 @@
 # Devlog — The Falconer's Moor
 
+## v0.2.0 — M2, six flights and the signs (2026-12-31)
+
+Flights IV–VI join the journal, sawtooth-paced after III's par
+8: IV Shimmer over the Heather (par 7, a rest), V Wind in the
+Bracken (par 10, the spike), VI The Lure on the Glove (par 8).
+Each was searched and solver-certified to the M1 standard:
+greedy tail-chase fails all three (escaped / escaped /
+escaped), random stooping wins 0.0% / 0.0% / 0.1% over 2000
+seeded trials, solver catches at par rank S.
+
+The three depth systems now show their signs, inert and
+labelled where they stand: a thermal shimmers over the heather
+in IV, the bracken bends east under gust ribbons in V, and the
+lure rests on the falconer's glove in VI. The journal chip for
+each sign names it and says when it wakes (VII / VIII / IX);
+the sim rules do not change until M4 unseals them.
+
 ## v0.1.0 — M1, first flight (2026-12-31)
 
 The 2D game of the loop, chained from The Bonsai Master's Bench
