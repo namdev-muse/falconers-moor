@@ -1,4 +1,4 @@
-// The Falconer's Moor v0.2.0 — pure-sim smoke tests.
+// The Falconer's Moor v0.3.0 — pure-sim smoke tests.
 import {
   VERSION, LEVELS, SYSTEMS, newFlight, applyMove, hareAnswer,
   burrowDistances, solve, rankFor, isThermal, thermalExtraStep,
@@ -11,9 +11,9 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.2.0', VERSION === '0.2.0', VERSION);
-check('six flights shipped', LEVELS.length === 6);
-check('pars 6/7/8/7/10/8 sawtooth', LEVELS.map((l) => l.par).join(',') === '6,7,8,7,10,8');
+check('version 0.3.0', VERSION === '0.3.0', VERSION);
+check('twelve flights shipped', LEVELS.length === 12);
+check('pars sawtooth 6/7/8/7/10/8/10/8/11/9/11/12', LEVELS.map((l) => l.par).join(',') === '6,7,8,7,10,8,10,8,11,9,11,12');
 check('budgets par+4', LEVELS.every((l) => l.budget === l.par + 4));
 check('systems sealed', SYSTEMS.thermals.sealed && SYSTEMS.wind.sealed && SYSTEMS.lure.sealed);
 check('systems wake VII/VIII/IX',
@@ -46,7 +46,23 @@ for (const level of LEVELS) {
     LEVELS[3].thermals.every(([x, y]) => isThermal(LEVELS[3], x, y)));
   check('flight V wind sign east', LEVELS[4].sign.kind === 'wind' && LEVELS[4].wind === 'east');
   check('flight VI lure sign', LEVELS[5].sign.kind === 'lure' && LEVELS[5].sign.cell.join() === '8,1');
-  check('flights I-III carry no sign', LEVELS.slice(0, 3).every((l) => !l.sign));
+  check('flights I-III carry no sign', LEVELS.slice(0, 3).every((l) => !l.sign && !l.signs));
+  // M3: VII-XII signs, combined on X-XII, still inert
+  const kinds = (l) => (l.signs || []).map((s) => s.kind).join('+');
+  check('flight VII thermal sign', kinds(LEVELS[6]) === 'thermal' && LEVELS[6].thermals.length === 2);
+  check('flight VIII wind sign', kinds(LEVELS[7]) === 'wind' && LEVELS[7].wind === 'east');
+  check('flight IX lure sign', kinds(LEVELS[8]) === 'lure');
+  check('flight X thermal+wind signs', kinds(LEVELS[9]) === 'thermal+wind');
+  check('flight XI wind+lure signs', kinds(LEVELS[10]) === 'wind+lure');
+  check('flight XII all three signs', kinds(LEVELS[11]) === 'thermal+wind+lure');
+  check('sign cells are open ground', LEVELS.every((l) => {
+    const blocked = new Set([...l.gorse, l.falcon, l.hare, l.burrow].map((c) => c.join(',')));
+    const cells = [...(l.thermals || []),
+      ...((l.signs || []).filter((s) => s.cell).map((s) => s.cell)),
+      ...(l.sign && l.sign.cell ? [l.sign.cell] : [])];
+    return cells.every((c) => !blocked.has(c.join(',')) &&
+      c[0] >= 0 && c[1] >= 0 && c[0] < l.w && c[1] < l.h);
+  }));
   check('signs do not unseal systems',
     SYSTEMS.thermals.sealed && SYSTEMS.wind.sealed && SYSTEMS.lure.sealed);
   // thermal cell is traversable and grants nothing yet: falcon
