@@ -1,7 +1,8 @@
-// The Falconer's Moor v0.3.0 — headless render check.
+// The Falconer's Moor v0.4.0 — headless render check.
 // Menu, flight I solver-line win by keyboard, hover-escape fail,
 // flight III deep link, portrait and wide screenshots, settings,
-// sealed chips, denials, pause, restart guard, no page errors.
+// live system chips, thermal extra step, gust countdown,
+// lure swing, denials, pause, restart guard, no page errors.
 import path from 'node:path';
 import { launchGame, makeChecker, GAME_DIR } from './browser-harness.js';
 
@@ -11,7 +12,7 @@ const game = await launchGame({ width: 1600, height: 900 });
 const { page } = game;
 try {
   await game.goto('');
-  check('hook version 0.2.0', await page.evaluate(() => window.__falcon.version) === '0.3.0');
+  check('hook version 0.4.0', await page.evaluate(() => window.__falcon.version) === '0.4.0');
   check('menu mode at boot', await page.evaluate(() => window.__falcon.mode()) === 'menu');
   const menuText = await page.evaluate(() => document.getElementById('menu').innerText);
   check('menu title', menuText.includes("Falconer's Moor"));
@@ -21,10 +22,10 @@ try {
     document.querySelectorAll('#flight-list .flight-entry:not(.sealed)').length === 12 &&
     document.querySelectorAll('#flight-list .flight-entry.sealed').length === 0));
   check('menu lists flight XII open', menuText.includes('The Whole Moor'));
-  check('menu sealed system chips',
-    menuText.includes('Thermals — wakes in flight VII') &&
-    menuText.includes('Moor wind — wakes in flight VIII') &&
-    menuText.includes('The lure — wakes in flight IX'));
+  check('menu awake system chips',
+    menuText.includes('Thermals — extra step, from flight VII') &&
+    menuText.includes('Moor wind — gust every 4th stoop, from VIII') &&
+    menuText.includes('The lure — L, two swings, from IX'));
   const settings = await page.evaluate(() => window.__falcon.settings());
   check('settings present', typeof settings.shake === 'boolean' &&
     typeof settings.flash === 'boolean' && typeof settings.volume === 'number',
@@ -146,48 +147,110 @@ try {
     document.getElementById('chip-lure').textContent.includes('lure rests on the glove')));
   await game.shot(path.join(shots, 'flight6.png'));
 
-  // M3: VII-XII open, combined signs named in chips, XII cleared by keyboard
+  // M4: systems live — VII thermal extra step by keyboard,
+  // VIII gust countdown, IX lure swing, X/XII combined chips,
+  // XII cleared by keyboard including L swings.
   await game.goto('?level=7');
   await page.waitForTimeout(500);
   state = await page.evaluate(() => window.__falcon.state());
-  check('deep link level=7 thermal sign par 10',
-    state.level === 7 && state.par === 10 && state.signs.join() === 'thermal', JSON.stringify(state));
+  check('deep link level=7 thermals live par 10',
+    state.level === 7 && state.par === 10 && state.signs.join() === 'thermal' &&
+    state.activeSystems.thermals && !state.activeSystems.wind, JSON.stringify(state));
+  check('flight VII chip awake', await page.evaluate(() =>
+    document.getElementById('chip-thermals').className.includes('active') &&
+    document.getElementById('chip-thermals').textContent.includes('Thermals awake')));
   await game.shot(path.join(shots, 'flight7.png'));
+  for (const k of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp',
+    'ArrowLeft', 'ArrowLeft', 'ArrowDown', 'ArrowLeft']) {
+    await page.keyboard.press(k);
+    await page.waitForTimeout(430);
+  }
+  state = await page.evaluate(() => window.__falcon.state());
+  check('thermal landing holds her answer (awaiting extra step)',
+    state.awaitingExtra === true && state.turns === 10, JSON.stringify(state));
+  check('thermal readout names the extra step', await page.evaluate(() =>
+    document.getElementById('readout').textContent.includes('thermal')));
+  await game.shot(path.join(shots, 'flight7-thermal.png'));
+  await page.keyboard.press('ArrowUp'); // extra step, the catch
+  await page.waitForTimeout(700);
+  state = await page.evaluate(() => window.__falcon.state());
+  check('flight VII caught at par 10 on the extra step',
+    state.status === 'caught' && state.turns === 10, JSON.stringify(state));
+
+  await game.goto('?level=8');
+  await page.waitForTimeout(500);
+  state = await page.evaluate(() => window.__falcon.state());
+  check('deep link level=8 wind live, gust in 4',
+    state.level === 8 && state.par === 9 && state.activeSystems.wind &&
+    state.wind === 'east' && state.gustIn === 4, JSON.stringify(state));
+  check('flight VIII chip counts the gust down', await page.evaluate(() =>
+    document.getElementById('chip-wind').textContent.includes('gust in 4')));
+  await game.shot(path.join(shots, 'flight8.png'));
+  for (const k of ['ArrowUp', 'ArrowUp', 'ArrowLeft', 'ArrowLeft']) {
+    await page.keyboard.press(k);
+    await page.waitForTimeout(430);
+  }
+  state = await page.evaluate(() => window.__falcon.state());
+  check('gust shoved falcon east on turn 4, countdown reset',
+    state.turns === 4 && state.gustIn === 4 && state.falcon.join() === '5,4',
+    JSON.stringify(state));
+
+  await game.goto('?level=9');
+  await page.waitForTimeout(500);
+  state = await page.evaluate(() => window.__falcon.state());
+  check('deep link level=9 lure live, two swings',
+    state.level === 9 && state.par === 11 && state.activeSystems.lure &&
+    state.lureLeft === 2, JSON.stringify(state));
+  check('lure button visible with swings left', await page.evaluate(() =>
+    document.getElementById('btn-lure').style.display !== 'none' &&
+    document.getElementById('btn-lure').textContent.includes('2 left')));
+  await page.keyboard.press('l');
+  await page.waitForTimeout(500);
+  state = await page.evaluate(() => window.__falcon.state());
+  check('L swings the lure, she answers lured',
+    state.turns === 1 && state.lureLeft === 1 && state.lastHareKind === 'lured',
+    JSON.stringify(state));
+  await game.shot(path.join(shots, 'flight9.png'));
+
   await game.goto('?level=10');
   await page.waitForTimeout(500);
   state = await page.evaluate(() => window.__falcon.state());
-  check('deep link level=10 thermal+wind signs par 9',
-    state.level === 10 && state.par === 9 && state.signs.join() === 'thermal,wind', JSON.stringify(state));
-  check('flight X chips name both signs', await page.evaluate(() =>
-    document.getElementById('chip-thermals').className.includes('sign') &&
-    document.getElementById('chip-wind').className.includes('sign') &&
+  check('deep link level=10 thermal+wind live par 9',
+    state.level === 10 && state.par === 9 && state.signs.join() === 'thermal,wind' &&
+    state.activeSystems.thermals && state.activeSystems.wind, JSON.stringify(state));
+  check('flight X chips: two active, lure sealed', await page.evaluate(() =>
+    document.getElementById('chip-thermals').className.includes('active') &&
+    document.getElementById('chip-wind').className.includes('active') &&
     document.getElementById('chip-lure').className.includes('sealed')));
   await game.shot(path.join(shots, 'flight10.png'));
   await game.goto('?level=12');
   await page.waitForTimeout(500);
   state = await page.evaluate(() => window.__falcon.state());
-  check('deep link level=12 all signs par 12',
-    state.level === 12 && state.par === 12 && state.signs.join() === 'thermal,wind,lure',
-    JSON.stringify(state));
-  check('flight XII chips name all three signs', await page.evaluate(() =>
+  check('deep link level=12 all systems live par 12',
+    state.level === 12 && state.par === 12 && state.signs.join() === 'thermal,wind,lure' &&
+    state.activeSystems.thermals && state.activeSystems.wind &&
+    state.activeSystems.lure && state.wind === 'west', JSON.stringify(state));
+  check('flight XII chips all active', await page.evaluate(() =>
     ['chip-thermals', 'chip-wind', 'chip-lure'].every((id) =>
-      document.getElementById(id).className.includes('sign'))));
+      document.getElementById(id).className.includes('active'))));
   await game.shot(path.join(shots, 'flight12.png'));
-  for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowRight', 'ArrowRight',
-    'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowRight']) {
+  for (const k of ['ArrowDown', 'l', 'ArrowRight', 'ArrowRight', 'ArrowRight',
+    'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown',
+    'ArrowDown', 'l', 'ArrowDown']) {
     await page.keyboard.press(k);
     await page.waitForTimeout(430);
   }
   state = await page.evaluate(() => window.__falcon.state());
-  check('flight XII caught at par 12 by keyboard',
-    state.status === 'caught' && state.turns === 12, JSON.stringify(state));
+  check('flight XII caught at par 12 by keyboard (lure + thermal + gust)',
+    state.status === 'caught' && state.turns === 12 && state.lureLeft === 0,
+    JSON.stringify(state));
   await page.waitForTimeout(800);
   await game.shot(path.join(shots, 'flight12-win.png'));
   // motion sequence: restart XII, capture three stoops mid-flight
   await page.evaluate(() => window.__falcon.startLevel(12));
   await page.waitForTimeout(400);
   for (let i = 0; i < 3; i++) {
-    await page.keyboard.press(['ArrowRight', 'ArrowLeft', 'ArrowRight'][i]);
+    await page.keyboard.press(['ArrowDown', 'l', 'ArrowRight'][i]);
     await page.waitForTimeout(180);
     await game.shot(path.join(shots, 'motion-' + (i + 1) + '.png'));
     await page.waitForTimeout(300);
