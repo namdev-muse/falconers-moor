@@ -1,11 +1,11 @@
-// The Falconer's Moor v0.1.0 — Canvas 2D moor scene.
+// The Falconer's Moor v0.2.0 — Canvas 2D moor scene.
 // Dawn over heather and bracken: a top-down moor with gorse
 // clumps, a burrow mound, an authored falcon and hare, drifting
 // mist and a field-journal HUD. Sim lives in physics.js.
 import {
   VERSION, LEVELS, SYSTEMS, DIRS, newFlight, applyMove, rankFor,
   burrowDistances, isGorse, manhattan,
-} from './physics.js?v=0.1.0';
+} from './physics.js?v=0.2.0';
 
 const canvas = document.getElementById('moor');
 const ctx = canvas.getContext('2d');
@@ -109,6 +109,25 @@ function syncHud() {
   $('c-left').textContent = Math.max(0, level.budget - flight.turns);
   const home = dist.get(flight.hare[0] + ',' + flight.hare[1]);
   $('c-home').textContent = home === undefined ? '–' : home;
+  // depth-system signs (M2): the sign on this flight is named in
+  // its chip; the other two stay sealed. Signs are inert.
+  const sealedText = {
+    thermals: '? Thermals — wakes in flight VII',
+    wind: '? Moor wind — wakes in flight VIII',
+    lure: '? The lure — wakes in flight IX',
+  };
+  const signText = {
+    thermal: ['thermals', 'Thermal shimmer on the moor — inert, wakes in flight VII'],
+    wind: ['wind', 'Moor wind bending the bracken east — inert, wakes in flight VIII'],
+    lure: ['lure', 'The lure rests on the glove — inert, wakes in flight IX'],
+  };
+  for (const [kind, el] of Object.entries({
+    thermals: $('chip-thermals'), wind: $('chip-wind'), lure: $('chip-lure'),
+  })) {
+    const active = level.sign && signText[level.sign.kind] && signText[level.sign.kind][0] === kind;
+    el.textContent = active ? signText[level.sign.kind][1] : sealedText[kind];
+    el.className = 'chip ' + (active ? 'sign' : 'sealed');
+  }
 }
 
 function startLevel(id) {
@@ -345,7 +364,8 @@ function drawBoard(now) {
       for (let i = 0; i < 4; i++) {
         const bx = px + hash(x, y, 90 + i) * cell;
         const by = py + cell * (0.55 + hash(x, y, 110 + i) * 0.4);
-        const lean = (hash(x, y, 130 + i) - 0.5) * cell * 0.3;
+        const windLean = level.sign && level.sign.kind === 'wind' ? cell * 0.34 : 0;
+        const lean = (hash(x, y, 130 + i) - 0.5) * cell * 0.3 + windLean;
         ctx.beginPath();
         ctx.moveTo(bx, by);
         ctx.quadraticCurveTo(bx + lean * 0.4, by - cell * 0.18, bx + lean, by - cell * 0.3);
@@ -378,6 +398,122 @@ function drawBoard(now) {
 
   drawBurrow(now);
   for (const [gx, gy] of level.gorse) drawGorse(gx, gy, now);
+  drawSigns(now);
+}
+
+// M2 depth-system signs: visible, named, inert. Each label is
+// attached to the thing it describes (Dry Dock readability rule).
+function signLabel(text, cx, cy) {
+  const c = view.cell;
+  ctx.font = `small-caps bold ${Math.max(11, c * 0.17)}px Georgia, serif`;
+  const w = ctx.measureText(text).width + 14;
+  ctx.fillStyle = 'rgba(46,36,26,0.78)';
+  roundRect(cx - w / 2, cy - c * 0.15, w, c * 0.3, c * 0.15);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(201,154,107,0.85)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = '#f3e9d2';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, cx, cy + 1);
+  ctx.textBaseline = 'alphabetic';
+}
+
+function drawSigns(now) {
+  if (!level.sign) return;
+  const c = view.cell;
+  ctx.save();
+  roundRect(view.ox - 12, view.oy - 12, c * level.w + 24, c * level.h + 24, 18);
+  ctx.clip();
+  if (level.sign.kind === 'thermal') {
+    for (const [tx, ty] of level.thermals || []) {
+      const [cx, cy] = cellCenter(tx, ty);
+      // shimmering updraft column: wavy rising lines + drifting motes
+      for (let i = -1; i <= 1; i++) {
+        ctx.strokeStyle = 'rgba(255,227,174,0.55)';
+        ctx.lineWidth = Math.max(1.5, c * 0.03);
+        ctx.beginPath();
+        for (let s = 0; s <= 12; s++) {
+          const yy = cy + c * 0.42 - (s / 12) * c * 0.95;
+          const xx = cx + i * c * 0.18 + Math.sin(now * 0.004 + s * 0.9 + i * 2 + tx) * c * 0.05;
+          if (s === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+        }
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255,240,205,0.85)';
+      for (let i = 0; i < 6; i++) {
+        const phase = (now * 0.00045 + hash(tx, ty, 300 + i)) % 1;
+        const mx = cx + (hash(tx, ty, 320 + i) - 0.5) * c * 0.5 + Math.sin(now * 0.003 + i * 2) * c * 0.05;
+        const my = cy + c * 0.42 - phase * c * 0.95;
+        ctx.beginPath(); ctx.arc(mx, my, Math.max(1.4, c * 0.028), 0, Math.PI * 2); ctx.fill();
+      }
+      signLabel('thermal · inert', cx, cy + c * 0.62);
+    }
+  } else if (level.sign.kind === 'wind') {
+    // gust ribbons streaming east over the board
+    const { ox, oy } = view;
+    for (let r = 0; r < 3; r++) {
+      const baseY = oy + c * (0.55 + r * 2.6);
+      const speed = 0.06 + r * 0.02;
+      for (let seg = 0; seg < 3; seg++) {
+        const startX = ox + ((now * speed + seg * c * 3.4 + r * c * 1.3) % (c * level.w + c * 2)) - c;
+        ctx.strokeStyle = 'rgba(243,233,210,0.5)';
+        ctx.lineWidth = Math.max(1.5, c * 0.035);
+        ctx.beginPath();
+        for (let s = 0; s <= 10; s++) {
+          const xx = startX + (s / 10) * c * 1.5;
+          const yy = baseY + Math.sin(s * 0.9 + now * 0.006 + r) * c * 0.07;
+          if (s === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+        }
+        ctx.stroke();
+        // arrowhead pointing east, the wind's direction
+        const tipX = startX + c * 1.5, tipY = baseY + Math.sin(9 + now * 0.006 + r) * c * 0.07;
+        ctx.fillStyle = 'rgba(243,233,210,0.65)';
+        ctx.beginPath();
+        ctx.moveTo(tipX + c * 0.16, tipY);
+        ctx.lineTo(tipX, tipY - c * 0.09);
+        ctx.lineTo(tipX, tipY + c * 0.09);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    signLabel('moor wind · inert', ox + c * 1.35, oy + c * 0.32);
+  } else if (level.sign.kind === 'lure') {
+    const [cx, cy] = cellCenter(level.sign.cell[0], level.sign.cell[1]);
+    // falconer's glove on a perch post, lure resting on it
+    ctx.fillStyle = '#5a4632';
+    ctx.fillRect(cx - c * 0.045, cy + c * 0.05, c * 0.09, c * 0.42);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.35);
+    // gauntlet cuff + hand
+    ctx.fillStyle = '#7a5230';
+    roundRect(-c * 0.30, -c * 0.02, c * 0.34, c * 0.30, c * 0.08); ctx.fill();
+    ctx.fillStyle = '#8f6238';
+    ctx.beginPath(); ctx.ellipse(c * 0.12, c * 0.10, c * 0.20, c * 0.15, 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(243,233,210,0.5)'; ctx.lineWidth = Math.max(1, c * 0.02);
+    ctx.beginPath(); ctx.moveTo(-c * 0.28, c * 0.06); ctx.lineTo(c * 0.02, c * 0.06); ctx.stroke();
+    ctx.restore();
+    // the lure: two wing pads on a cord, resting on the glove
+    ctx.strokeStyle = '#3a2c1c';
+    ctx.lineWidth = Math.max(1.5, c * 0.03);
+    ctx.beginPath();
+    ctx.moveTo(cx + c * 0.05, cy - c * 0.05);
+    ctx.quadraticCurveTo(cx + c * 0.34, cy - c * 0.30, cx + c * 0.30, cy - c * 0.02);
+    ctx.stroke();
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(cx + c * 0.08, cy - c * 0.10);
+      ctx.rotate(side * 0.7 - 0.4);
+      ctx.fillStyle = side < 0 ? '#6d4a2e' : '#7d5836';
+      ctx.beginPath(); ctx.ellipse(c * 0.16, 0, c * 0.19, c * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(243,233,210,0.45)'; ctx.lineWidth = Math.max(1, c * 0.018);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(c * 0.32, 0); ctx.stroke();
+      ctx.restore();
+    }
+    signLabel('lure · inert', cx - c * 0.1, cy + c * 0.62);
+  }
+  ctx.restore();
 }
 
 function roundRect(x, y, w, h, r) {
@@ -799,6 +935,7 @@ window.__falcon = {
     lastHareKind: flight.lastHareKind,
     hareHome: dist.get(flight.hare[0] + ',' + flight.hare[1]),
     systems: SYSTEMS,
+    sign: level.sign ? level.sign.kind : null,
   }),
   startLevel,
   move: (action) => doAction(action),

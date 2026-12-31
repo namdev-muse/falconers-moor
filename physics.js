@@ -1,11 +1,11 @@
-// The Falconer's Moor v0.1.0 — pure simulation.
+// The Falconer's Moor v0.2.0 — pure simulation.
 // A falcon stoops over the moor; a hare makes for her burrow.
 // Move the falcon one cell (or hover) and the hare answers: she
 // heads home, but shies and freezes when the falcon is close.
 // Come at her from the burrow side and corner her against gorse
 // and edge; chase her tail and you flush her home. Catch her
 // inside the flight budget. No DOM, no randomness in the sim.
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 export const DIRS = {
   east: [1, 0], west: [-1, 0], south: [0, 1], north: [0, -1],
@@ -35,6 +35,32 @@ export const LEVELS = [
     gorse: [[1, 7], [3, 7], [4, 4], [6, 4], [8, 7], [9, 2]],
     par: 8, budget: 12,
     hint: 'A long moor and a straight run home along the south edge. Head her off, then walk her back into the corner.',
+  },
+  {
+    id: 4, roman: 'IV', name: 'Shimmer over the Heather', w: 9, h: 7,
+    falcon: [2, 5], hare: [0, 3], burrow: [8, 6],
+    gorse: [[3, 2], [5, 5], [7, 4], [5, 1], [0, 5], [4, 0], [0, 1]],
+    par: 7, budget: 11,
+    thermals: [[4, 3], [6, 2]],
+    sign: { kind: 'thermal' },
+    hint: 'A thermal shimmers over the heather — a sign only, inert until flight VII. She makes south-east for home; turn her back against the west edge.',
+  },
+  {
+    id: 5, roman: 'V', name: 'Wind in the Bracken', w: 11, h: 8,
+    falcon: [6, 3], hare: [1, 5], burrow: [7, 7],
+    gorse: [[2, 1], [0, 6], [4, 2], [3, 5], [6, 2], [1, 2], [7, 1], [0, 0], [7, 5], [1, 3]],
+    par: 10, budget: 14,
+    wind: 'east',
+    sign: { kind: 'wind', dir: 'east' },
+    hint: 'The bracken bends east under a moor wind that does not yet push — it wakes in flight VIII. She runs south-east for home; meet her from the burrow side.',
+  },
+  {
+    id: 6, roman: 'VI', name: 'The Lure on the Glove', w: 9, h: 7,
+    falcon: [5, 3], hare: [1, 6], burrow: [7, 6],
+    gorse: [[6, 5], [7, 4], [8, 0], [0, 5], [4, 3], [3, 3], [6, 2], [5, 0]],
+    par: 8, budget: 12,
+    sign: { kind: 'lure', cell: [8, 1] },
+    hint: 'The lure rests on the glove in the north-east, inert until flight IX. She is in the south-west with home due east — drop south first, then walk her back.',
   },
 ];
 

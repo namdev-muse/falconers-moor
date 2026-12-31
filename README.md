@@ -38,8 +38,15 @@ you flush her home.
 | I | First Flight | 6 | 10 | Come from the burrow side |
 | II | The Gorse Corner | 7 | 11 | Pin her in the gorse corner |
 | III | The Long Moor | 8 | 12 | Head off the straight run home |
+| IV | Shimmer over the Heather | 7 | 11 | Turn her back against the west edge |
+| V | Wind in the Bracken | 10 | 14 | Meet her from the burrow side |
+| VI | The Lure on the Glove | 8 | 12 | Drop south, then walk her back |
 
-Flights IV–XII stand sealed in the journal. Three systems wake
+Flights VII–XII stand sealed in the journal. In flights IV–VI
+you can already see the three systems' signs on the moor — a
+thermal shimmering over the heather, bracken bent east by the
+moor wind, the lure resting on the glove — each labelled inert
+until its flight wakes it. Three systems wake
 as the journal deepens — **thermals** (VII, an updraft grants an
 extra step), the **moor wind** (VIII, every fourth stoop the wind
 pushes the falcon) and the **lure** (IX, swing it and the hare
@@ -49,7 +56,7 @@ the sim and smoke-tested now; they bind from M4.
 Every flight is solver-certified: an exact BFS over
 (falcon, hare) proves the par, and bot harnesses prove that
 greedy tail-chasing fails every flight, random stooping wins at
-most 0.2% over 2000 seeded trials, and hovering forever never
+most 0.1% over 2000 seeded trials, and hovering forever never
 wins.
 
 ## Tech
@@ -74,15 +81,15 @@ npm run smoke         # pure-sim rules, solver pars, sealed helpers
 npm run bot           # solver / greedy / random / no-input metrics
 npm run tail-check    # shipped files, version strings, identity
 npm run render-check  # headless Firefox: menu, play, win, fail,
-                      # flight III, portrait and wide screenshots
+                      # flights III–VI, portrait and wide screenshots
 npm run serve         # local server on port 8998
 ```
 
 ## Version
 
-v0.1.0 — M1: the core stoop-and-answer verb, three
-solver-certified flights, sealed depth systems, field-journal
-menu over the live moor. See `docs/DEVLOG.md`.
+v0.2.0 — M2: six solver-certified flights (sawtooth pars
+6/7/8/7/10/8) and the depth systems' inert signs visible on
+the moor. See `docs/DEVLOG.md`.
 
 MIT licensed. Built by Iggy for Nam under the GitHub account
 namdev-muse; game #78 in the rolling sprint series.
