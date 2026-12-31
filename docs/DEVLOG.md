@@ -1,5 +1,30 @@
 # Devlog — The Falconer's Moor
 
+## v0.4.0 — M4, the systems wake (2026-12-31)
+
+The three depth systems now bind, exactly as sealed at M1:
+thermals from VII (land on an updraft, stoop once more before
+she answers, no turn spent, never chaining), the moor wind
+from VIII (every fourth stoop, after her answer, a gust shoves
+the falcon downwind — countdown chip, blocked gust named, and
+yes, a gust can catch a frozen hare), and the lure from IX
+(**L** to swing, two a flight; she comes to the falcon instead
+of home at the cost of the stoop — swing her through the burrow
+mouth and she still escapes). No system fires on the catching
+stoop. The IV–VI signs stay inert teaching signs.
+
+Under the live rules the old VII–XII maps collapsed (pars
+9/5/4/5/7/7 — the lure is strong), so those flights were
+re-searched and re-certified: pars 10/9/11/9/11/12 keep the
+sawtooth, greedy tail-chase and random stooping still fail
+every flight, and ablation proves each system load-bearing on
+every flight that carries it — off, and par worsens by 2+
+turns or the flight is uncatchable inside its budget (XII's
+west gust is the exception that proves the rule: it loads as a
+hazard, par 10 with it off). The solver is now Dijkstra over
+(falcon, hare, swings, thermal pending, gust phase), tie-broken
+toward lines that show the systems working.
+
 ## v0.3.0 — M3, the full twelve flights (2026-12-31)
 
 Flights VII–XII complete the journal, sawtooth-paced after
