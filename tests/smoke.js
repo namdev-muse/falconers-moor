@@ -1,4 +1,4 @@
-// The Falconer's Moor v0.1.0 — pure-sim smoke tests.
+// The Falconer's Moor v0.2.0 — pure-sim smoke tests.
 import {
   VERSION, LEVELS, SYSTEMS, newFlight, applyMove, hareAnswer,
   burrowDistances, solve, rankFor, isThermal, thermalExtraStep,
@@ -11,9 +11,9 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.1.0', VERSION === '0.1.0', VERSION);
-check('three flights shipped', LEVELS.length === 3);
-check('pars 6/7/8', LEVELS.map((l) => l.par).join(',') === '6,7,8');
+check('version 0.2.0', VERSION === '0.2.0', VERSION);
+check('six flights shipped', LEVELS.length === 6);
+check('pars 6/7/8/7/10/8 sawtooth', LEVELS.map((l) => l.par).join(',') === '6,7,8,7,10,8');
 check('budgets par+4', LEVELS.every((l) => l.budget === l.par + 4));
 check('systems sealed', SYSTEMS.thermals.sealed && SYSTEMS.wind.sealed && SYSTEMS.lure.sealed);
 check('systems wake VII/VIII/IX',
@@ -37,6 +37,26 @@ for (const level of LEVELS) {
   check(`flight ${level.roman} solver line catches at par rank S`,
     state && state.status === 'caught' && state.turns === level.par &&
     rankFor(level, state.turns) === 'S');
+}
+
+// M2 signs: visible, named, inert — sim rules unchanged
+{
+  check('flight IV thermal sign', LEVELS[3].sign.kind === 'thermal' &&
+    LEVELS[3].thermals.length === 2 &&
+    LEVELS[3].thermals.every(([x, y]) => isThermal(LEVELS[3], x, y)));
+  check('flight V wind sign east', LEVELS[4].sign.kind === 'wind' && LEVELS[4].wind === 'east');
+  check('flight VI lure sign', LEVELS[5].sign.kind === 'lure' && LEVELS[5].sign.cell.join() === '8,1');
+  check('flights I-III carry no sign', LEVELS.slice(0, 3).every((l) => !l.sign));
+  check('signs do not unseal systems',
+    SYSTEMS.thermals.sealed && SYSTEMS.wind.sealed && SYSTEMS.lure.sealed);
+  // thermal cell is traversable and grants nothing yet: falcon
+  // beside a thermal stoops onto it, exactly one turn spent
+  const lv = LEVELS[3];
+  const beside = { ...newFlight(lv), falcon: [3, 3] }; // thermal at (4,3)
+  const r = applyMove(lv, beside, 'east');
+  check('thermal sign inert: one turn, hare answers once',
+    r.ok && r.state.turns === 1 && r.state.falcon.join() === '4,3' &&
+    r.events.filter((e) => e.type === 'hare').length === 1);
 }
 
 // denials are named and free

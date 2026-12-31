@@ -1,4 +1,4 @@
-// The Falconer's Moor v0.1.0 — bot certification.
+// The Falconer's Moor v0.2.0 — bot certification.
 // Solver wins at par rank S; greedy chase-the-hare fails;
 // random stooping wins <=5%; hovering forever never wins.
 import {

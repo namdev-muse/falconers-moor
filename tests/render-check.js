@@ -1,4 +1,4 @@
-// The Falconer's Moor v0.1.0 — headless render check.
+// The Falconer's Moor v0.2.0 — headless render check.
 // Menu, flight I solver-line win by keyboard, hover-escape fail,
 // flight III deep link, portrait and wide screenshots, settings,
 // sealed chips, denials, pause, restart guard, no page errors.
@@ -11,15 +11,16 @@ const game = await launchGame({ width: 1600, height: 900 });
 const { page } = game;
 try {
   await game.goto('');
-  check('hook version 0.1.0', await page.evaluate(() => window.__falcon.version) === '0.1.0');
+  check('hook version 0.2.0', await page.evaluate(() => window.__falcon.version) === '0.2.0');
   check('menu mode at boot', await page.evaluate(() => window.__falcon.mode()) === 'menu');
   const menuText = await page.evaluate(() => document.getElementById('menu').innerText);
   check('menu title', menuText.includes("Falconer's Moor"));
   check('menu lists flight I open', menuText.includes('First Flight'));
   check('menu lists flight III open', menuText.includes('The Long Moor'));
-  check('menu has 3 open + 9 sealed entries', await page.evaluate(() =>
-    document.querySelectorAll('#flight-list .flight-entry:not(.sealed)').length === 3 &&
-    document.querySelectorAll('#flight-list .flight-entry.sealed').length === 9));
+  check('menu has 6 open + 6 sealed entries', await page.evaluate(() =>
+    document.querySelectorAll('#flight-list .flight-entry:not(.sealed)').length === 6 &&
+    document.querySelectorAll('#flight-list .flight-entry.sealed').length === 6));
+  check('menu lists flight VI open', menuText.includes('The Lure on the Glove'));
   check('menu sealed system chips',
     menuText.includes('Thermals — wakes in flight VII') &&
     menuText.includes('Moor wind — wakes in flight VIII') &&
@@ -109,7 +110,43 @@ try {
   check('P resumes', await page.evaluate(() => window.__falcon.mode()) === 'flying');
   await game.shot(path.join(shots, 'flight3.png'));
 
-  // Portrait + wide
+  // M2 signs: IV thermal, V wind, VI lure — named in chips, inert
+  await game.goto('?level=4');
+  await page.waitForTimeout(500);
+  state = await page.evaluate(() => window.__falcon.state());
+  check('deep link level=4 thermal sign par 7',
+    state.level === 4 && state.par === 7 && state.sign === 'thermal', JSON.stringify(state));
+  check('flight IV chip names the thermal sign', await page.evaluate(() =>
+    document.getElementById('chip-thermals').textContent.includes('Thermal shimmer') &&
+    document.getElementById('chip-thermals').className.includes('sign')));
+  await game.shot(path.join(shots, 'flight4.png'));
+  for (const k of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowLeft']) {
+    await page.keyboard.press(k);
+    await page.waitForTimeout(430);
+  }
+  state = await page.evaluate(() => window.__falcon.state());
+  check('flight IV caught at par 7 by keyboard',
+    state.status === 'caught' && state.turns === 7, JSON.stringify(state));
+
+  await game.goto('?level=5');
+  await page.waitForTimeout(500);
+  state = await page.evaluate(() => window.__falcon.state());
+  check('deep link level=5 wind sign par 10',
+    state.level === 5 && state.par === 10 && state.sign === 'wind', JSON.stringify(state));
+  check('flight V chip names the wind sign', await page.evaluate(() =>
+    document.getElementById('chip-wind').textContent.includes('Moor wind bending')));
+  await game.shot(path.join(shots, 'flight5.png'));
+
+  await game.goto('?level=6');
+  await page.waitForTimeout(500);
+  state = await page.evaluate(() => window.__falcon.state());
+  check('deep link level=6 lure sign par 8',
+    state.level === 6 && state.par === 8 && state.sign === 'lure', JSON.stringify(state));
+  check('flight VI chip names the lure sign', await page.evaluate(() =>
+    document.getElementById('chip-lure').textContent.includes('lure rests on the glove')));
+  await game.shot(path.join(shots, 'flight6.png'));
+
+  // Portrait + wide (flight VI, hardest new board)
   await page.setViewportSize({ width: 720, height: 1280 });
   await page.waitForTimeout(600);
   await game.shot(path.join(shots, 'portrait.png'));
