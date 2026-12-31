@@ -1,5 +1,37 @@
 # Devlog — The Falconer's Moor
 
+## v0.5.0 — M5, the PEAK pass (2026-12-31)
+
+Presentation max-out, no rule changes. The board is now a
+painted texture rendered once per flight — heather sprigs with
+flower bells, bracken fronds with leaflets leaning with the
+wind, moss cushions, scattered stone, vegetation drifts
+crossing cell seams, a dawn light pool from the east — inside
+a leather frame with brass studs, instead of flat checker
+fills. The falcon gained covert feather rows, barred breast
+chevrons, moustache marks and a smooth banking heading; the
+hare fur strokes, whiskers and a pill state tag that gorse can
+never swallow; gorse spines, dawn rim light and centred
+flowers. Dawn rays, distant birds, heather-speckled hills and
+foreground bracken silhouettes layer the scene; legal stoop
+cells pulse with direction chevrons.
+
+Every M4 playtest defect cleared: the wind board pill is gone
+(ribbons own direction, the chip owns the countdown), floaters
+stack on pill backings instead of overlapping labels, the lure
+chip and button now say a swing costs the stoop, the glove
+sign shrank and muted so the hare wins the eye, thermal/lure
+labels step aside when an actor stands under them, and chips
+for systems absent on a flight past their wake say "none on
+this flight" instead of "wakes in VII". The journal menu is a
+showpiece: paper grain, larger small-caps title with brass
+rule, wax-seal best-rank stamps on flight entries.
+
+Visual scorecard (active play, flight XII + menu): art
+direction 3, pieces 2, obstacles 2, interactables 3, world 3,
+materials 2 (was 1 at baseline), lighting 3, VFX/motion 2,
+UI/HUD 3, performance 3 — average 2.6, none below 2.
+
 ## v0.4.0 — M4, the systems wake (2026-12-31)
 
 The three depth systems now bind, exactly as sealed at M1:
